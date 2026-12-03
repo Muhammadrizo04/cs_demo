@@ -1,0 +1,3 @@
+demoparser2>=0.42
+pillow>=11
+zstandard>=0.23

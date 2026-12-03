@@ -1,0 +1,47 @@
+# --- personal settings and secrets (see config.example.json) ---
+config.json
+studio_settings.json
+faceit_key.txt
+*.key
+.env
+
+# --- demos, recordings and finished videos (large media) ---
+demos/
+recordings/
+output/
+videos/
+*.dem
+*.dem.zst
+*.dem.gz
+*.dem.bz2
+*.mp4
+*.mkv
+*.avi
+*.mov
+*.wav
+*.mp3
+*.tga
+*.exr
+
+# --- generated data / caches ---
+cache/
+highlights.json
+selected_clips.json
+*.log
+*.out
+*.err
+
+# --- user content folders (keep the folder, not the files) ---
+music/*
+!music/.gitkeep
+branding/*
+!branding/.gitkeep
+
+# --- third-party tools: download them yourself (see README) ---
+tools/
+
+# --- Python ---
+__pycache__/
+*.pyc
+.venv/
+venv/

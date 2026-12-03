@@ -1,0 +1,9 @@
+{
+  "_comment": "Copy this file to config.json and fill in your own values. config.json is not committed to git.",
+  "steamid64": "",
+  "player_name": "",
+  "faceit_nick": "",
+  "brand_name": "",
+  "cs2_dir": "",
+  "extra_demo_dirs": []
+}
