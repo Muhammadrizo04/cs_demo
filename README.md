@@ -44,7 +44,7 @@ osmon/smoke rangi, x-ray, skinlar va h.k. Hammasi o'z kompyuteringizda, brauzerd
 | **ffmpeg** (NVENC bilan, "full" build) | 9.1 (gyan.dev) | `winget install Gyan.FFmpeg` yoki https://www.gyan.dev/ffmpeg/builds/ |
 | **HLAE** (Half-Life Advanced Effects) | 2.193.2 | https://github.com/advancedfx/advancedfx/releases (rasmiy sayt: https://www.advancedfx.org/) |
 | CS Demo Manager (ixtiyoriy) | 3.21.1 | https://cs-demo-manager.com/ — demolarni ko'rish/yuklab olish uchun qulay |
-| DemoTools2 (ixtiyoriy, skinlar uchun) | V2.1 | Uchinchi tomon DLL, repo ichida yo'q. O'zingiz topib, `tools\DemoTools2\` ga qo'ying (pastga qarang) |
+| DemoTools2 (ixtiyoriy, skinlar uchun) | V2.1 | https://github.com/janglijoshi/DemoTools2/releases (`DemoTools2.dll` ni `tools\DemoTools2\` ga qo'ying) |
 | Brauzer | istalgan zamonaviy | Highlight Studio sahifasi uchun |
 
 Kompyuter: 16 GB+ RAM, SSD tavsiya etiladi. Xom yozuvlar juda ko'p joy egallaydi
@@ -75,7 +75,7 @@ Interfeys tili: **o'zbekcha**.
 6. **HLAE**: releases sahifasidan `hlae_x_y_z.zip` ni yuklab, ichidagini `tools\hlae\` papkasiga oching
    (shunda `tools\hlae\HLAE.exe` va `tools\hlae\x64\AfxHookSource2.dll` bo'lishi kerak).
    ffmpeg birinchi yozishda `tools\hlae\ffmpeg\bin\` ga avtomatik nusxalanadi.
-7. **(Ixtiyoriy) DemoTools2**: `DemoTools2.dll` ni `tools\DemoTools2\` ga qo'ying. Sozlamalarda "Skinlar"
+7. **(Ixtiyoriy) DemoTools2**: https://github.com/janglijoshi/DemoTools2/releases dan `DemoTools2.dll` (V2.1) ni yuklab, `tools\DemoTools2\` ga qo'ying. Sozlamalarda "Skinlar"
    yoqilsa, CS2'ga `mirv_loadlibrary` orqali yuklanadi. Kerak bo'lmasa, bu qadamni tashlab keting.
 8. **O'z sozlamalaringiz**: `config.example.json` ni `config.json` ga nusxalang va to'ldiring
    (pastdagi bo'limga qarang):
@@ -223,7 +223,7 @@ tools/hlae/ tools/DemoTools2/                      o'zingiz yuklab qo'yasiz
 **csdemo** finds your best moments (Ace/4K/3K/clutch) in a CS2 demo, records them in-game from your POV
 through **HLAE**, and renders finished highlight videos/montages with **ffmpeg** (NVIDIA NVENC), all from a
 local web UI ("Highlight Studio", `http://localhost:8765`, Uzbek UI). **Work in progress**; see the known
-issues above (Windows + NVIDIA only, real-time recording, skins via the optional third-party DemoTools2 DLL,
+issues above (Windows + NVIDIA only, real-time recording, skins via the optional third-party DemoTools2 DLL (https://github.com/janglijoshi/DemoTools2),
 no automatic FACEIT demo download).
 
 **Requirements:** Windows 10/11, NVIDIA GPU, Steam + CS2, Python 3.11+ (`pip install -r requirements.txt`:
