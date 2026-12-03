@@ -14,6 +14,19 @@ import urllib.request
 import re
 from pathlib import Path
 
+if os.name == "nt":
+    # The server runs under pythonw (no console), so every ffmpeg/ffprobe call would pop up its own
+    # black console window. Start child console programs hidden by default. GUI programs
+    # (HLAE, CS2) are not affected by CREATE_NO_WINDOW.
+    _Popen = subprocess.Popen
+
+    class _HiddenPopen(_Popen):
+        def __init__(self, *args, **kwargs):
+            kwargs.setdefault("creationflags", subprocess.CREATE_NO_WINDOW)
+            super().__init__(*args, **kwargs)
+
+    subprocess.Popen = _HiddenPopen
+
 ROOT = Path(__file__).resolve().parent.parent          # the csdemo folder
 sys.path.insert(0, str(ROOT))
 import local_config  # noqa: E402  (config.json: Steam ID, nick, CS2 folder)
