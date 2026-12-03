@@ -1,0 +1,846 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Highlight Studio</title>
+<style>
+:root{
+  --bg:#0a0d13; --panel:#121722; --panel2:#19202e; --line:#242d40; --text:#e9eef7; --muted:#8a95aa;
+  --accent:#00e5a0; --accentbg:#0f2a22; --warn:#ffb020; --bad:#ff5470; --radius:16px;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI",system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+a{color:var(--accent)}
+.app{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:100vh}
+nav{background:#0c1018;border-right:1px solid var(--line);padding:18px 12px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px}
+.logo{font-weight:800;letter-spacing:.4px;font-size:18px;white-space:nowrap;padding:4px 12px 18px}
+.logo b{color:var(--accent)}
+nav a{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;color:var(--text);text-decoration:none}
+nav a:hover{background:var(--panel)}
+nav a.on{background:var(--accentbg);color:var(--accent)}
+nav a i{font-style:normal;width:20px;text-align:center}
+nav .foot{margin-top:auto;color:var(--muted);font-size:12px;padding:12px}
+@media (max-width:800px){.app{grid-template-columns:1fr}nav{position:static;height:auto;flex-direction:row;flex-wrap:wrap}.logo{width:100%;padding-bottom:6px}nav .foot{display:none}}
+.wrap{max-width:1280px;margin:0 auto;padding:26px 28px 60px;width:100%}
+.ptitle{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.ptitle h1{font-size:28px;margin:0}
+.pills{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.pill{padding:7px 14px;border-radius:20px;background:var(--panel);border:1px solid var(--line);cursor:pointer;font-size:13px}
+.pill.on{background:var(--accentbg);border-color:var(--accent);color:var(--accent)}
+.pill small{color:var(--muted);margin-left:4px}
+.mlist{border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;background:var(--panel)}
+.mday{padding:10px 16px;color:var(--muted);font-size:12px;background:#0f141e;border-bottom:1px solid var(--line)}
+.mrow{display:grid;grid-template-columns:58px 1fr 110px 140px 120px;align-items:center;gap:14px;padding:12px 16px;border-bottom:1px solid var(--line);cursor:pointer}
+.mrow:hover{background:var(--panel2)}
+.mrow .map{width:58px;height:42px;border-radius:10px;display:grid;place-items:center;font-weight:800;font-size:12px;background:linear-gradient(135deg,#1e3a33,#17202f);color:var(--accent)}
+.mrow .sc{font-weight:800;font-size:18px}
+.mrow .sc.win{color:var(--accent)} .mrow .sc.loss{color:var(--bad)}
+.src{font-size:11px;border-radius:6px;padding:2px 7px;background:#2a1a10;color:#ff8a3d;margin-right:6px}
+.src.valve,.src.premier{background:#13233a;color:#7cc4ff}
+@media (max-width:800px){.mrow{grid-template-columns:50px 1fr 80px}.mrow .hide{display:none}}
+.muted{color:var(--muted)}
+select,input[type=text]{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;max-width:100%}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 14px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:#04140e;border:0;font-weight:700}
+.btn.primary:disabled{opacity:.4;cursor:not-allowed}
+.btn.ghost{background:transparent;border:0;color:var(--accent);padding:6px 0}
+h2{font-size:17px;margin:26px 0 12px}
+h3{font-size:15px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.q{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--panel2);color:var(--muted);font-size:11px;cursor:help}
+
+/* match hero */
+.hero{position:relative;border-radius:22px;overflow:hidden;border:1px solid var(--line);
+  background:radial-gradient(1200px 300px at 50% -40%,#1d3a33 0,transparent 60%),linear-gradient(120deg,#151d2b,#0d121b);padding:26px 30px}
+.hero .top{display:flex;justify-content:space-between;color:var(--muted)}
+.score{display:flex;align-items:center;justify-content:center;gap:22px;margin:10px 0 4px}
+.score .tm{font-size:24px;font-weight:700;min-width:160px}
+.score .tm:first-child{text-align:right}
+.score .n{font-size:58px;font-weight:800;line-height:1}
+.score .n.win{color:var(--accent)}
+.you{font-size:11px;background:#16324a;color:#7cc4ff;border-radius:6px;padding:2px 6px;margin-right:6px;vertical-align:middle}
+.actions{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px}
+.action{display:flex;gap:14px;align-items:center;padding:18px;border-radius:var(--radius);background:var(--panel);border:1px solid var(--line);cursor:pointer}
+.action:hover{border-color:var(--accent)}
+.action .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:20px;background:var(--accentbg);color:var(--accent);flex:none}
+.action b{display:block;font-size:15px}
+.action span{color:var(--muted);font-size:13px}
+@media (max-width:900px){.actions{grid-template-columns:1fr}.score .tm{min-width:0;font-size:18px}.score .n{font-size:40px}}
+
+/* highlight cards */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.hl{border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);overflow:hidden;display:flex;flex-direction:column}
+.hl .thumb{height:110px;background:linear-gradient(135deg,#1a2a2a,#151c29);display:flex;align-items:flex-end;justify-content:space-between;padding:10px 12px}
+.hl .thumb .big{font-size:34px;font-weight:800;color:var(--accent);line-height:1}
+.hl .body{padding:12px 14px;display:flex;flex-direction:column;gap:8px;flex:1}
+.hl .t{font-weight:700}
+.chip{display:inline-block;padding:2px 9px;border-radius:20px;font-size:12px;border:1px solid var(--line);margin:0 4px 4px 0;background:#0e131d}
+.chip.ace{border-color:var(--warn);color:var(--warn)}
+.chip.clutch{border-color:#38bdf8;color:#7dd3fc}
+.hl .row{margin-top:auto}
+
+/* modal / wizard */
+.overlay{position:fixed;inset:0;background:#000a;z-index:50;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:30px 16px}
+.modal{background:#0d1119;border:1px solid var(--line);border-radius:22px;width:min(1180px,100%);box-shadow:0 30px 80px #000c}
+.mhead{display:flex;justify-content:space-between;align-items:flex-start;padding:20px 24px;border-bottom:1px solid var(--line)}
+.mhead h3{font-size:19px;margin:0}
+.steps{display:flex;gap:18px;padding:14px 24px;border-bottom:1px solid var(--line);color:var(--muted)}
+.steps .s{display:flex;align-items:center;gap:8px}
+.steps .s i{font-style:normal;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--panel2);font-size:12px;font-weight:700}
+.steps .s.on{color:var(--text)}
+.steps .s.on i{background:var(--accent);color:#04140e}
+.mbody{padding:20px 24px}
+.mfoot{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 24px;border-top:1px solid var(--line);background:#0b0f16;border-radius:0 0 22px 22px;position:sticky;bottom:0}
+
+/* kills list */
+.round{color:var(--muted);text-align:center;font-size:12px;margin:14px 0 6px;display:flex;align-items:center;gap:10px}
+.round:before,.round:after{content:"";flex:1;border-top:1px solid var(--line)}
+.kill{display:grid;grid-template-columns:26px 50px 1fr auto;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;margin-bottom:6px;background:var(--panel);cursor:pointer}
+.kill.on{border-color:var(--accent);background:var(--accentbg)}
+.box{width:20px;height:20px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:12px}
+.on .box{background:var(--accent);border-color:var(--accent);color:#04140e}
+.kill .w{font-weight:600}
+.tag{font-size:11px;padding:1px 6px;border-radius:6px;background:#2a1f10;color:var(--warn);margin-left:4px}
+.fxbtn{font-size:12px;padding:4px 10px}
+.fxon{color:var(--accent)}
+.pop{position:absolute;right:0;top:110%;background:#0d1119;border:1px solid var(--line);border-radius:12px;padding:12px;width:240px;z-index:5;box-shadow:0 12px 30px #000a}
+
+/* settings */
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;align-items:start}
+@media (max-width:980px){.cols{grid-template-columns:1fr}}
+.sec{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;margin-bottom:14px}
+.opt{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.opt.two{grid-template-columns:repeat(2,1fr)}
+@media (max-width:600px){.opt{grid-template-columns:1fr}}
+.radio{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);cursor:pointer}
+.radio.on{border-color:var(--accent);background:var(--accentbg)}
+.radio b{display:block}
+.radio small{color:var(--muted)}
+.lbl{color:var(--muted);margin:12px 0 6px}
+.sw{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
+.sw:last-child{border:0}
+.sw small{display:block;color:var(--muted)}
+.toggle{width:44px;height:24px;border-radius:20px;background:#2b3448;position:relative;cursor:pointer;flex:none}
+.toggle:after{content:"";position:absolute;width:18px;height:18px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.15s}
+.toggle.on{background:var(--accent)}
+.toggle.on:after{left:23px}
+.toggle.dis{opacity:.35;cursor:not-allowed}
+.swatches{display:flex;flex-wrap:wrap;gap:8px}
+.swatch{width:84px;border-radius:12px;border:2px solid transparent;cursor:pointer;padding:4px;background:var(--panel2);text-align:center;font-size:12px}
+.swatch .c{height:40px;border-radius:8px;margin-bottom:4px}
+.swatch.on{border-color:var(--accent)}
+.music{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
+.track{flex:none;width:150px;padding:10px;border:1px solid var(--line);border-radius:12px;cursor:pointer;background:var(--panel2);font-size:12px;overflow:hidden}
+.track .art{height:64px;border-radius:8px;background:linear-gradient(135deg,#1f3b34,#172030);display:grid;place-items:center;font-size:22px;margin-bottom:6px}
+.track.on{border-color:var(--accent)}
+.track div:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.sum{position:sticky;top:16px}
+.sum .r{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px dashed var(--line)}
+.sum .r span:last-child{font-weight:600;text-align:right}
+.cardprev{width:100%;border-radius:10px;background:repeating-conic-gradient(#1a2131 0 25%,#141a26 0 50%) 50%/20px 20px;margin-top:10px;min-height:60px}
+
+/* rounds table */
+table{width:100%;border-collapse:collapse}
+td,th{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--muted);font-weight:500}
+
+/* videos */
+.vids{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.vid{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.vid video{width:100%;display:block;background:#000;aspect-ratio:16/9}
+.vid > div:last-child{padding:10px 12px;font-size:13px}
+.vid a{text-decoration:none}
+.job{background:var(--panel);border:1px solid var(--accent);border-radius:var(--radius);padding:16px 18px;margin-top:18px}
+.progress{height:8px;background:var(--panel2);border-radius:6px;overflow:hidden;margin:10px 0}
+.progress i{display:block;height:100%;background:var(--accent);width:0;transition:.4s}
+.log{font:12px/1.5 Consolas,monospace;color:var(--muted);max-height:160px;overflow:auto;white-space:pre-wrap}
+.lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.lo{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;cursor:pointer;text-align:center}
+.lo:hover{border-color:var(--accent)}
+.lo.on{border-color:var(--accent);background:var(--accentbg)}
+.lo .img{height:96px;display:grid;place-items:center;margin-bottom:8px;background:radial-gradient(circle at 50% 60%,#1d2638,transparent 70%)}
+.lo .img img{max-width:100%;max-height:96px;object-fit:contain}
+.pgrid{display:grid;gap:10px}
+.pgrid.three{grid-template-columns:repeat(3,1fr)} .pgrid.four{grid-template-columns:repeat(4,1fr)}
+@media (max-width:700px){.pgrid.three,.pgrid.four{grid-template-columns:repeat(2,1fr)}}
+.pcard{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;border:2px solid var(--line);cursor:pointer;background:#141a26;display:block}
+.pcard.swatch{width:auto;padding:0;text-align:left;font-size:inherit}
+.pcard img{width:100%;height:100%;object-fit:cover;display:block}
+.pcard .pl{position:absolute;left:8px;bottom:8px;background:#000b;padding:3px 9px;border-radius:8px;font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px}
+.pcard small{position:absolute;right:8px;bottom:9px;color:#ddd;font-size:11px;text-shadow:0 1px 3px #000}
+.pcard .dot{width:10px;height:10px;border-radius:50%;display:inline-block;border:1px solid #fff6}
+.pcard.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.pcard.on:after{content:"✓";position:absolute;right:8px;top:8px;width:24px;height:24px;border-radius:50%;background:var(--accent);color:#04140e;display:grid;place-items:center;font-weight:800}
+.qstep{display:flex;gap:10px;align-items:flex-start;padding:8px 4px;border-top:1px solid var(--line)}
+.qstep .ic{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;background:var(--panel2);flex:none}
+.qstep.done .ic{background:var(--accent);color:#04140e}
+.qstep.running .ic{background:var(--warn);color:#1a1000;animation:spin 1.2s linear infinite}
+.qstep.failed .ic{background:var(--bad);color:#fff}
+.qstep.skipped{opacity:.5}
+@keyframes spin{to{transform:rotate(360deg)}}
+.empty{padding:40px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:var(--radius)}
+</style>
+</head>
+<body>
+<div class="app">
+<nav>
+  <div class="logo">Highlight <b>Studio</b></div>
+  <a href="#/matches" data-nav="matches"><i>▦</i>Matchlar</a>
+  <a href="#/clips" data-nav="clips"><i>▶</i>Kliplar</a>
+  <a href="#/queue" data-nav="queue"><i>⟳</i>Navbat <span id="qBadge" class="chip" style="margin-left:auto;padding:0 7px" hidden></span></a>
+  <a href="#/skins" data-nav="skins"><i>✦</i>Skinlar</a>
+  <a href="#/settings" data-nav="settings"><i>⚙</i>Sozlamalar</a>
+  <div class="foot" id="navFoot"></div>
+</nav>
+<div class="wrap">
+  <section id="pgMatches" hidden>
+    <div class="ptitle"><div><h1>Matchlar</h1><div class="muted" id="mCount"></div></div>
+      <div style="display:flex;gap:8px"><button class="btn" id="syncBtn">⟳ Faceit bilan sinxronlash</button><button class="btn" id="refreshBtn">↻ Yangilash</button>
+      <label class="btn primary">⬆ Demo yuklash<input type="file" id="demoFile" accept=".dem,.zst,.gz,.bz2" hidden></label></div></div>
+    <div class="pills" id="dlPills"></div>
+    <div class="pills" id="srcPills"></div>
+    <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">
+      <select id="mapSel"></select>
+      <select id="sortSel"><option value="new">Avval yangilari</option><option value="best">Eng ko'p kill</option></select>
+    </div>
+    <div id="mList"></div>
+    <p class="muted" style="font-size:12px" id="folders"></p>
+  </section>
+
+  <section id="pgClips" hidden>
+    <div class="ptitle"><div><h1>Kliplar</h1><div class="muted" id="cCount"></div></div></div>
+    <div class="pills" id="clipPills"></div>
+    <div id="jobBox"></div>
+    <div class="vids" id="vids"></div>
+  </section>
+
+  <section id="pgQueue" hidden>
+    <div class="ptitle"><div><h1>Navbat</h1><div class="muted" id="qSub"></div></div></div>
+    <div class="sec" id="qTotal"></div>
+    <div id="qList"></div>
+    <details class="sec"><summary class="muted" style="cursor:pointer">Jurnal (oxirgi yozuvlar)</summary><div class="log" id="qLog" style="margin-top:10px;max-height:260px"></div></details>
+  </section>
+
+  <section id="pgSkins" hidden>
+    <div class="ptitle"><h1>Skinlar</h1></div>
+    <div id="skinBox"></div>
+  </section>
+
+  <section id="pgSettings" hidden>
+    <div class="ptitle"><h1>Sozlamalar</h1></div>
+    <div id="setBox"></div>
+  </section>
+
+  <section id="pgMatch" hidden>
+  <button class="btn ghost" onclick="location.hash='#/matches'">← Matchlar ro'yxati</button>
+  <div id="matchView">
+    <div class="hero" id="hero"></div>
+    <div class="actions">
+      <div class="action" id="actGame"><div class="ic">▶</div><div><b>Butun o'yinni yozish</b><span>Barcha raundlar · sizning POV · bitta video</span></div></div>
+      <div class="action" id="actRound"><div class="ic">◎</div><div><b>Raund yozish</b><span>Sizning POV: spavndan o'limgacha</span></div></div>
+      <div class="action" id="actMontage"><div class="ic">✂</div><div><b>Montaj yaratish</b><span>Killaringizni tanlab, bitta videoga yig'ing</span></div></div>
+    </div>
+    <div class="row" style="display:flex;justify-content:space-between;align-items:center">
+      <h2>Eng yaxshi lahzalar</h2>
+      <label class="muted">O'yinchi <select id="playerSel"></select></label>
+    </div>
+    <div id="hlGrid"></div>
+    <h2>Shu matchdan qilingan kliplar</h2>
+    <div class="vids" id="matchVids"></div>
+  </div>
+  </section>
+</div>
+</div>
+
+<div class="overlay" id="ov" hidden><div class="modal" id="modal"></div></div>
+
+<script>
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const api = (u, body) => fetch(u, body === undefined ? {} : {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)})
+  .then(async r => { const j = await r.json(); if (!r.ok || j.error) throw new Error(j.error || r.statusText); return j; });
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const mmss = t => `${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,"0")}`;
+const NAMES = {default:"Standart", red:"Qizil", green:"Yashil", blue:"Ko'k", teal:"Moviy", pink:"Pushti", purple:"Binafsha",
+  gold:"Oltin", white:"Oq", sunset:"Shom", night:"Tun", aqua:"Akva", blood:"Qon", custom:"O'zim"};
+const HINT = {
+  hud:"To'liq: pul, radar, o'q-dori. Faqat killfeed: toza kadr, faqat o'ng yuqoridagi killar. HUDsiz: hech narsa.",
+  voice:"Demoda yozilgan ovozli chat (bo'lsa) videoga qo'shiladi.",
+  xray:"O'yinchilar devor orqali ko'rinadi.",
+  card:"Video boshida avataringiz, nikingiz va lahza belgilari bilan karta chiqadi.",
+  wm:"O'ng yuqori burchakda sizning brendingiz.",
+  pov:"Har killni o'lgan o'yinchining ko'zidan ham ko'rsatadi (2 s oldin, 0,5 s keyin).",
+  intro:"Boshida 2,5 soniyalik sarlavha: video nomi, nik, xarita, hisob.",
+  slow:"Har bir killda 0,8 soniya sekinlashadi. Faqat ayrim killar uchun montajda \"Effektlar\" tugmasidan foydalaning.",
+  skin:"Ruxsatingiz kutilmoqda: demo-skin vositasi hali o'rnatilmagan."
+};
+
+let OPT, A = null, player = null, S = {}, W = null; // W = wizard state
+
+const SRC = {faceit:"Faceit", premier:"Premier", valve:"Matchmaking", other:"Boshqa"};
+const MAPS = m => (m||"").replace(/^de_|^cs_/,"").replace(/^./,c=>c.toUpperCase());
+let DEMOS = [], CLIPS = [], fSrc = "all", fMap = "all", fClip = "all", JOBS = [];
+
+async function init(){
+  OPT = await api("/api/options"); S = {...OPT.settings};
+  window.addEventListener("hashchange", route);
+  route();
+}
+
+/* ------------------------------------------------------------------ router */
+async function route(){
+  const h = location.hash || "#/matches";
+  const [, page, arg] = h.split("/");
+  closeModal();
+  $$("section").forEach(s => s.hidden = true);
+  $$("nav a").forEach(a => a.classList.toggle("on", a.dataset.nav === (page === "match" ? "matches" : page)));
+  if (page === "match"){ $("#pgMatch").hidden = false; return openDemo(decodeURIComponent(arg)); }
+  if (page === "clips"){ $("#pgClips").hidden = false; return drawClips(); }
+  if (page === "skins"){ $("#pgSkins").hidden = false; return drawLoadout(); }
+  if (page === "queue"){ $("#pgQueue").hidden = false; return drawQueue(); }
+  if (page === "settings"){ $("#pgSettings").hidden = false; return drawSettings(); }
+  $("#pgMatches").hidden = false; drawMatches();
+}
+
+/* ------------------------------------------------------------------ matches page */
+let mTimer, fDl = "all", FACEIT = {matches:[], downloads:{}, has_key:false};
+async function drawMatches(){
+  const r = await api("/api/demos"); DEMOS = r.demos;
+  FACEIT = await api("/api/faceit");
+  const have = new Set(DEMOS.map(d => d.faceit_id).filter(Boolean));
+  const missing = FACEIT.matches.filter(m => !have.has(m.match_id));
+  $("#syncBtn").hidden = !FACEIT.has_key;
+  $("#dlPills").innerHTML = [["all","Hammasi",DEMOS.length + missing.length],["have","Yuklangan",DEMOS.length],["missing","Yuklanmagan",missing.length]]
+    .map(([k,l,n]) => `<div class="pill ${fDl===k?"on":""}" data-d="${k}">${l}<small>${n}</small></div>`).join("");
+  $$("#dlPills .pill").forEach(p => p.onclick = () => { fDl = p.dataset.d; drawMatches(); });
+  const fById = Object.fromEntries(FACEIT.matches.map(m => [m.match_id, m]));
+  $("#navFoot").textContent = r.busy ? `Tahlil qilinmoqda: ${r.busy}` : "";
+  $("#folders").textContent = "Demolar shu papkalardan olinadi: " + r.folders.join(" · ");
+  const pool = fDl === "missing" ? [] : DEMOS;
+  const extra = fDl === "have" ? [] : missing;
+  const cnt = s => pool.filter(d => s === "all" || d.source === s).length + (s === "all" || s === "faceit" ? extra.length : 0);
+  $("#srcPills").innerHTML = ["all","faceit","premier","valve","other"].map(s =>
+    `<div class="pill ${fSrc===s?"on":""}" data-s="${s}">${s==="all"?"Hammasi":SRC[s]}<small>${cnt(s)}</small></div>`).join("");
+  $$("#srcPills .pill").forEach(p => p.onclick = () => { fSrc = p.dataset.s; drawMatches(); });
+  const maps = [...new Set([...DEMOS.map(d => d.map), ...missing.map(m => m.map)].filter(Boolean))];
+  $("#mapSel").innerHTML = `<option value="all">Barcha kartalar</option>` + maps.map(m => `<option value="${m}" ${fMap===m?"selected":""}>${MAPS(m)}</option>`).join("");
+  $("#mapSel").onchange = e => { fMap = e.target.value; drawMatches(); };
+  $("#sortSel").onchange = drawMatches;
+  // one list: demos on this PC + Faceit matches whose demo is not here yet
+  let list = [
+    ...pool.filter(d => (fSrc === "all" || d.source === fSrc) && (fMap === "all" || d.map === fMap))
+      .map(d => ({kind:"local", d, when: (fById[d.faceit_id] || {}).started_at || d.date || d.mtime, kills: d.kills || 0})),
+    ...extra.filter(m => (fSrc === "all" || fSrc === "faceit") && (fMap === "all" || m.map === fMap))
+      .map(m => ({kind:"faceit", m, when: m.started_at || 0, kills: -1})),
+  ];
+  list.sort((a,b) => $("#sortSel").value === "best" ? b.kills - a.kills : b.when - a.when);
+  $("#mCount").textContent = `${DEMOS.length} ta demo kompyuterda · ${missing.length} ta Faceit match demosi yuklanmagan`;
+  if (!list.length){ $("#mList").innerHTML = `<div class="empty">Match yo'q. "Demo yuklash" bilan .dem yoki .dem.zst qo'shing yoki "Faceit bilan sinxronlash"ni bosing.</div>`; return; }
+  let html = `<div class="mlist">`, lastDay = "";
+  for (const it of list){
+    const day = new Date(it.when * 1000).toLocaleDateString("uz-UZ", {day:"2-digit", month:"2-digit", year:"numeric"});
+    if (day !== lastDay && $("#sortSel").value === "new"){ html += `<div class="mday">${day}</div>`; lastDay = day; }
+    const time = new Date(it.when * 1000).toLocaleTimeString("uz-UZ", {hour:"2-digit", minute:"2-digit"});
+    if (it.kind === "faceit"){ html += faceitRow(it.m, time); continue; }
+    const d = it.d;
+    if (!d.analyzed || d.error){
+      html += `<div class="mrow" data-p="${esc(d.path)}"><div class="map">?</div><div><b>${esc(d.name)}</b><div class="muted" style="font-size:12px">${d.error ? "O'qib bo'lmadi: " + esc(d.error) : "Tahlil navbatda..."} · ${d.size_mb} MB</div></div><div></div><div class="hide"></div><div class="hide"></div></div>`;
+      continue;
+    }
+    html += `<div class="mrow" data-p="${esc(d.path)}"><div class="map">${MAPS(d.map).slice(0,3).toUpperCase()}</div>
+      <div><b>${MAPS(d.map)}</b><div style="font-size:12px"><span class="src ${d.source}">${SRC[d.source]||d.source}</span><span class="muted">${time}</span></div></div>
+      <div class="sc ${d.result}">${d.score_me} : ${d.score_op}</div>
+      <div class="hide">${d.me_in ? `<b>${d.kills}</b><span class="muted"> / ${d.deaths} · K/D ${(d.kills/Math.max(1,d.deaths)).toFixed(2)}</span>` : '<span class="muted">siz yo\'qsiz</span>'}</div>
+      <div class="hide">${d.highlights ? d.tags.map(t => `<span class="chip ${/ace/i.test(t)?"ace":/clutch/i.test(t)?"clutch":""}">${esc(t)}</span>`).join("") : '<span class="muted">—</span>'}</div></div>`;
+  }
+  $("#mList").innerHTML = html + `</div>`;
+  $$(".mrow[data-p]").forEach(r => r.onclick = () => location.hash = "#/match/" + encodeURIComponent(r.dataset.p));
+  $$("[data-dl]").forEach(b => b.onclick = async () => { b.disabled = true; await api("/api/faceit/download", {match_id:b.dataset.dl}); setTimeout(drawMatches, 800); });
+  clearTimeout(mTimer);
+  if (r.busy || DEMOS.some(d => !d.analyzed) || Object.values(FACEIT.downloads).some(d => d.state === "running"))
+    mTimer = setTimeout(() => { if (!$("#pgMatches").hidden) drawMatches(); }, 3000);
+}
+
+function faceitRow(m, time){
+  const dl = FACEIT.downloads[m.match_id] || {};
+  const act = dl.state === "running" ? `<span class="muted">Yuklanmoqda ${dl.progress||0}%</span>`
+    : `<a class="btn" href="${esc(m.faceit_url)}" target="_blank" style="text-decoration:none">Faceit'da ochish ↗</a>`;
+  return `<div class="mrow" style="cursor:default;opacity:.85"><div class="map" style="filter:grayscale(.6)">${MAPS(m.map).slice(0,3).toUpperCase()||"?"}</div>
+    <div><b>${MAPS(m.map)||"?"}</b><div style="font-size:12px"><span class="src faceit">Faceit</span><span class="muted">${time} · demo yuklanmagan</span></div></div>
+    <div class="sc ${m.won?"win":"loss"}">${m.score_me ?? "?"} : ${m.score_op ?? "?"}</div><div class="hide muted">${esc(m.competition||"")}</div><div class="hide">${act}</div></div>`;
+}
+$("#syncBtn").onclick = async () => { $("#syncBtn").disabled = true; $("#syncBtn").textContent = "Sinxronlanmoqda...";
+  try { await api("/api/faceit/sync", {}); } catch(e){ alert(e.message); }
+  $("#syncBtn").disabled = false; $("#syncBtn").textContent = "⟳ Faceit bilan sinxronlash"; drawMatches(); };
+$("#refreshBtn").onclick = drawMatches;
+$("#demoFile").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  $("#mCount").textContent = `Yuklanmoqda: ${f.name} (${Math.round(f.size/1e6)} MB)...`;
+  const r = await fetch("/api/upload/demo", {method:"POST", headers:{"X-Filename": encodeURIComponent(f.name)}, body:f});
+  const j = await r.json(); if (j.error) alert(j.error);
+  drawMatches();
+};
+
+/* ------------------------------------------------------------------ match page */
+async function openDemo(path){
+  $("#hero").innerHTML = `<div class="muted">Demo o'qilmoqda...</div>`; $("#hlGrid").innerHTML = ""; $("#matchVids").innerHTML = "";
+  try { A = await api("/api/analyze", {path}); }
+  catch(e){ $("#hero").innerHTML = `<div class="muted">Xato: ${esc(e.message)}</div>`; return; }
+  player = A.players.some(p => p.steamid === S.my_steamid) ? S.my_steamid : A.players[0].steamid;
+  $("#playerSel").innerHTML = A.players.map(p => `<option value="${p.steamid}" ${p.steamid===player?"selected":""}>${esc(p.name)}${p.steamid===S.my_steamid?" (siz)":""} · ${p.kills} kill</option>`).join("");
+  drawMatch();
+  CLIPS = await api("/api/clips");
+  const mine = CLIPS.filter(c => c.map === A.map && c.score === `${A.summary.score_me}:${A.summary.score_op}`);
+  $("#matchVids").innerHTML = mine.length ? mine.map(clipCard).join("") : `<div class="empty">Bu matchdan hali klip yo'q</div>`;
+  bindClipCards("#matchVids");
+}
+
+function myTeam(){ const p = A.players.find(x => x.steamid === player); return p ? p.team : "a"; }
+
+function drawMatch(){
+  const t = A.teams, mine = myTeam(), aw = t.a.score > t.b.score;
+  const tm = k => `${k===mine?'<span class="you">siz</span>':""}${esc(t[k].name)}`;
+  $("#hero").innerHTML = `<div class="top"><span>${esc(A.server || "")}</span><span>${A.map.replace("de_","").replace(/^./,c=>c.toUpperCase())} · ${A.rounds.length} raund</span></div>
+    <div class="score"><span class="tm">${tm("a")}</span><span class="n ${aw?"win":""}">${t.a.score}</span><span class="muted">vs</span>
+    <span class="n ${aw?"":"win"}">${t.b.score}</span><span class="tm">${tm("b")}</span></div>`;
+  const hls = A.highlights.filter(h => h.steamid === player);
+  const chip = t => `<span class="chip ${/ace/i.test(t)?"ace":/clutch/i.test(t)?"clutch":""}">${esc(t)}</span>`;
+  $("#hlGrid").innerHTML = hls.length ? `<div class="grid">` + hls.map(h => `
+    <div class="hl"><div class="thumb"><span class="big">${esc(h.tags[0])}</span><span class="muted">R${h.round} · ${h.duration} s</span></div>
+      <div class="body"><div class="t">${esc(h.title)}</div><div>${h.tags.map(chip).join("")}</div>
+      <div class="muted" style="font-size:12px">${esc(h.weapons.join(", "))} · HS ${h.headshots}/${h.kills}</div>
+      <div class="row"><button class="btn primary" data-hl="${h.id}">Video qilish</button></div></div></div>`).join("") + `</div>`
+    + (hls.length > 1 ? `<div style="margin-top:12px"><button class="btn" id="allHl">Hammasidan bitta video</button></div>` : "")
+    : `<div class="empty">Bu o'yinchida Ace, 4K, 3K yoki clutch topilmadi. "Montaj yaratish" orqali killarni o'zingiz tanlang.</div>`;
+  $$("[data-hl]").forEach(b => b.onclick = () => openWizard({mode:"highlights", items:[b.dataset.hl], step:2,
+    title: A.highlights.find(h => h.id === b.dataset.hl).title}));
+  if ($("#allHl")) $("#allHl").onclick = () => openWizard({mode:"highlights", items:hls.map(h => h.id), step:2, title:`${mapName()} highlights`});
+}
+const mapName = () => A.map.replace("de_","").replace(/^./,c=>c.toUpperCase());
+
+/* ------------------------------------------------------------------ rounds modal */
+function openRounds(){
+  const mine = A.kills.filter(k => k.attacker_steamid === player && !k.teamkill);
+  const rows = A.rounds.map(rd => {
+    const ks = mine.filter(k => k.round === rd.number);
+    const died = A.kills.some(k => k.round === rd.number && k.victim_steamid === player);
+    return `<tr><td>${rd.number}</td><td>${ks.length ? ks.map(k => `<span class="chip">${esc(k.weapon)}${k.headshot?" · HS":""}</span>`).join("") : '<span class="muted">Kill yo\'q</span>'}</td>
+      <td class="muted">${died ? "o'ldi" : "tirik qoldi"}</td><td style="text-align:right"><button class="btn ${ks.length>=3?"primary":""}" data-round="${rd.number}">Yozish</button></td></tr>`;
+  }).join("");
+  showModal(`<div class="mhead"><div><h3>Qaysi raundni yozamiz?</h3><div class="muted">Sizning POV: spavndan o'limgacha, tirik qolsangiz raund oxirigacha.</div></div><button class="btn" onclick="closeModal()">Yopish</button></div>
+    <div class="mbody"><table><tr><th>#</th><th>Sizning killaringiz</th><th></th><th></th></tr>${rows}</table></div>`);
+  $$("[data-round]").forEach(b => b.onclick = () => openWizard({mode:"round", items:[+b.dataset.round], step:2, title:`${mapName()} raund ${b.dataset.round}`}));
+}
+
+/* ------------------------------------------------------------------ wizard */
+function openWizard(o){
+  W = {mode:o.mode, items:new Set(o.items || []), effects:{}, step:o.step || 1, title:o.title || `${mapName()} montage`};
+  drawWizard();
+}
+function drawWizard(){
+  const two = W.mode === "kills";
+  const heading = {kills:"Montaj yaratish", highlights:"Lahzadan video", round:"Raundni yozish", game:"Butun o'yinni yozish"}[W.mode];
+  showModal(`<div class="mhead"><div><h3>${heading}</h3><div class="muted">${mapName()} · ${A.teams.a.score} : ${A.teams.b.score}</div></div>
+      <button class="btn" onclick="closeModal()">Yopish</button></div>
+    ${two ? `<div class="steps"><div class="s ${W.step===1?"on":""}"><i>1</i>Killaringizni tanlang</div><div class="s ${W.step===2?"on":""}"><i>2</i>Video sozlamalari</div></div>` : ""}
+    <div class="mbody" id="wbody"></div>
+    <div class="mfoot" id="wfoot"></div>`);
+  W.step === 1 ? drawKills() : drawParams();
+}
+
+function drawKills(){
+  const ks = A.kills.filter(k => k.attacker_steamid === player && !k.teamkill);
+  const per = {}; ks.forEach(k => per[k.round] = (per[k.round]||0)+1);
+  let html = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><span class="muted">Killni bosib tanlang. Tanlangan killdagi "Effektlar" sekinlashtirish yoki kamera silkinishini qo'shadi.</span>
+    <span><button class="btn" id="kAll">Hammasini tanlash</button> <button class="btn" id="kNone">Tozalash</button></span></div>`, lastR = 0;
+  for (const k of ks){
+    if (k.round !== lastR){ html += `<div class="round">Raund ${k.round} ×${per[k.round]}</div>`; lastR = k.round; }
+    const on = W.items.has(k.id), fx = W.effects[k.id] || {};
+    const fxTxt = [fx.slowmo?"sekin":"", fx.shake?"silkinish":""].filter(Boolean).join(" + ");
+    html += `<div class="kill ${on?"on":""}" data-k="${k.id}"><div class="box">${on?"✓":""}</div><span class="muted">${mmss(k.time)}</span>
+      <span><span class="w">${esc(k.weapon)}</span>${k.headshot?'<span class="tag">HS</span>':""}${k.wallbang?'<span class="tag">devor</span>':""}${k.noscope?'<span class="tag">noscope</span>':""}${k.smoke?'<span class="tag">smoke</span>':""}<span class="muted"> → ${esc(k.victim)}</span></span>
+      <span style="position:relative">${on?`<button class="btn fxbtn ${fxTxt?"fxon":""}" data-fx="${k.id}">${fxTxt || "Effektlar"}</button>`:""}</span></div>`;
+  }
+  $("#wbody").innerHTML = html;
+  $("#kAll").onclick = () => { ks.forEach(k => W.items.add(k.id)); drawKills(); };
+  $("#kNone").onclick = () => { W.items.clear(); drawKills(); };
+  $$("[data-k]").forEach(e => e.onclick = ev => { if (ev.target.closest(".fxbtn,.pop")) return;
+    const id = +e.dataset.k; W.items.has(id) ? W.items.delete(id) : W.items.add(id); drawKills(); });
+  $$("[data-fx]").forEach(b => b.onclick = ev => { ev.stopPropagation(); fxPopup(b, +b.dataset.fx); });
+  $("#wfoot").innerHTML = `<span>Tanlandi: <b>${W.items.size}</b> kill <span class="muted">· ~${Math.round(W.items.size*3.7)} s</span></span>
+    <button class="btn primary" id="next" ${W.items.size?"":"disabled"}>Keyingisi: sozlamalar →</button>`;
+  $("#next").onclick = () => { W.step = 2; drawWizard(); };
+}
+
+function fxPopup(btn, id){
+  $$(".pop").forEach(p => p.remove());
+  const fx = W.effects[id] = W.effects[id] || {};
+  const pop = document.createElement("div"); pop.className = "pop";
+  pop.innerHTML = `<b>Kill effektlari</b>
+    <div class="sw"><span>Sekinlashtirish<small>kill paytida 2× sekin</small></span><div class="toggle ${fx.slowmo?"on":""}" data-f="slowmo"></div></div>
+    <div class="sw"><span>Kamera silkinishi<small>o'q uzilganda</small></span><div class="toggle ${fx.shake?"on":""}" data-f="shake"></div></div>
+    <button class="btn primary" style="width:100%;margin-top:8px">Tayyor</button>`;
+  btn.parentElement.appendChild(pop);
+  pop.onclick = ev => ev.stopPropagation();
+  pop.querySelectorAll("[data-f]").forEach(t => t.onclick = () => { fx[t.dataset.f] = !fx[t.dataset.f]; t.classList.toggle("on"); });
+  pop.querySelector("button").onclick = () => { pop.remove(); drawKills(); };
+}
+
+function drawParams(){
+  const back = W.mode === "kills" ? `<button class="btn ghost" id="back">← Killarni tanlashga qaytish</button>` : "";
+  $("#wbody").innerHTML = `${back}<div class="cols"><div>
+    <div class="sec"><h3>Nomi</h3><input type="text" id="title" style="width:100%" value="${esc(W.title)}"></div>
+    <div class="sec"><h3>Video</h3>
+      <div class="lbl" style="margin-top:0">Sifat</div>${opt("resolution",[["720p","720p","HD, tez"],["1080p","1080p","Full HD"],["1440p","2K","QHD"]])}
+      <div class="lbl">Kadr tezligi</div>${opt("fps",[[60,"60 FPS","Standart"],[120,"120 FPS","Juda silliq, yozish uzoqroq"]],"two")}
+      <div class="lbl">Format</div>${opt("orientation",[["horizontal","Gorizontal 16:9","YouTube, Telegram"],["vertical","Vertikal 9:16","Reels, TikTok, Shorts"]],"two")}
+    </div>
+    <div class="sec"><h3>Yozish sozlamalari</h3>
+      <div class="lbl" style="margin-top:0">HUD <span class="q" title="${HINT.hud}">?</span></div>
+      <div class="pgrid three" id="hudSw">${[["full","To'liq","pul, radar, o'q-dori"],["killfeed","Faqat killfeed","toza kadr"],["none","HUDsiz","kinematik"]].map(([k,b,s]) =>
+        `<div class="pcard" data-hud="${k}"><img src="/media/preview/hud_${k}.jpg" alt="" onerror="this.style.visibility='hidden'"><span class="pl">${b}</span><small>${s}</small></div>`).join("")}</div>
+      <div style="margin-top:6px">
+      ${sw("voice","Ovozli chat",HINT.voice)}
+      <div id="voiceModeRow" style="padding:8px 0 12px;border-bottom:1px solid var(--line)">
+        <div class="lbl" style="margin-top:0">Kimning ovozi eshitiladi</div>
+        <div class="opt two" data-key="voice_mode">
+          <div class="radio" data-v="pov"><b>🎥 Ekrandagi jamoa</b><small>Kamera kimda bo'lsa, o'sha jamoa. Dushman nigohida raqiblar eshitiladi.</small></div>
+          <div class="radio" data-v="both"><b>👥 Ikkala jamoa</b><small>Ittifoqchilar va raqiblar bir vaqtda.</small></div>
+          <div class="radio" data-v="team"><b>🛡 Faqat mening jamoam</b><small>Kamera kimda bo'lishidan qat'i nazar.</small></div>
+          <div class="radio" data-v="enemies"><b>⚔ Faqat raqiblar</b><small>Kamera kimda bo'lishidan qat'i nazar.</small></div>
+        </div></div>
+      ${sw("xray","Rentgen",HINT.xray)}
+      </div></div>
+    <div class="sec"><h3>Qo'shimcha</h3>
+      ${sw("player_card","O'yinchi kartasi",HINT.card)}${sw("watermark","Brend belgisi",HINT.wm)}
+      ${sw("intro","Kinematik kirish",HINT.intro)}${sw("slowmo","Har killda sekinlashtirish",HINT.slow)}
+      <div class="sw"><span>Dushman nigohi<small>${HINT.pov}</small></span>
+        <select id="enemy_pov"><option value="off">O'chiq</option><option value="each">Har killdan keyin</option><option value="end">Hamma killdan keyin</option></select></div>
+      ${sw("skins","Skinchanger","Skinlar sahifasida tanlagan skinlaringiz qo'llanadi. Yozish ~25 s uzoqroq bo'ladi.")}
+      ${sw("cut_gaps","Bo'sh joylarni kesish","Killlar orasidagi uzoq kutishlar kesib tashlanadi. O'chirsangiz, lahza boshidan oxirigacha uzluksiz yoziladi.")}
+    </div>
+    <div class="sec"><h3>Brend va karta <span class="muted" style="font-weight:400;font-size:13px">faqat sizning logongiz</span></h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><input type="text" id="brand_name" placeholder="Brend nomi" style="flex:1" value="${esc(S.brand_name||"")}">
+        <select id="brand_logo"><option value="">Logosiz</option>${OPT.logos.map(l => `<option ${l===S.brand_logo?"selected":""}>${esc(l)}</option>`).join("")}</select>
+        <label class="btn">Logo yuklash<input type="file" id="logoFile" accept="image/*" hidden></label></div>
+      <img class="cardprev" id="cardPrev" alt="">
+    </div>
+    <div class="sec"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">Musiqa</h3>
+        <label class="btn">Musiqa qo'shish<input type="file" id="musicFile" accept="audio/*" hidden></label></div>
+      <div class="music" id="musicList" style="margin-top:10px"></div>
+      <audio id="musicPrev" controls style="width:100%;margin-top:8px" hidden></audio>
+      ${range("music_start","Musiqa boshlanishi",0,240,1,v=>mmss(v))}
+      <div class="lbl">Ovoz balansi</div>
+      ${range("game_volume","O'yin ovozi",0,1,0.01,v=>Math.round(v*100)+"%")}
+      ${range("music_volume","Musiqa",0,1,0.01,v=>Math.round(v*100)+"%")}
+    </div>
+    <div class="sec"><h3>Osmon rangi</h3><div class="swatches" id="skySw"></div></div>
+    <div class="sec"><h3>Smoke rangi</h3><div class="swatches" id="smokeSw"></div></div>
+  </div>
+  <div class="sec sum"><h3>Xulosa</h3><div id="sum"></div></div></div>`;
+  if ($("#back")) $("#back").onclick = () => { W.step = 1; drawWizard(); };
+  $("#title").oninput = e => W.title = e.target.value;
+  $$(".opt").forEach(o => [...o.children].forEach(r => r.onclick = () => { S[o.dataset.key] = isNaN(+r.dataset.v) ? r.dataset.v : +r.dataset.v; paint(); }));
+  $$(".toggle[data-key]").forEach(t => t.onclick = () => { S[t.dataset.key] = !S[t.dataset.key]; paint(); });
+  $$("[data-hud]").forEach(c => c.onclick = () => { S.hud = c.dataset.hud; paint(); });
+  $("#enemy_pov").value = S.enemy_pov || "off"; $("#enemy_pov").onchange = e => { S.enemy_pov = e.target.value; paint(); };
+  $$("input[type=range]").forEach(r => r.oninput = () => { S[r.id] = +r.value; paint(); });
+  $("#brand_name").onchange = e => { S.brand_name = e.target.value; persist(true); };
+  $("#brand_logo").onchange = e => { S.brand_logo = e.target.value; persist(true); };
+  $("#logoFile").onchange = e => upload(e.target.files[0], "logo").then(n => { S.brand_logo = n; persist(true); drawParams(); });
+  $("#musicFile").onchange = e => upload(e.target.files[0], "music").then(n => { S.music = n; drawParams(); });
+  swatches("#skySw", OPT.sky, "sky", "sky_custom"); swatches("#smokeSw", OPT.smoke, "smoke", "smoke_custom");
+  drawMusic(); cardPreview(); paint();
+  $("#wfoot").innerHTML = `<span class="muted" id="footInfo"></span><button class="btn primary" id="create">Video yaratish</button>`;
+  $("#create").onclick = create;
+}
+
+const opt = (key, list, cls="") => `<div class="opt ${cls}" data-key="${key}">` + list.map(([v,b,s]) => `<div class="radio" data-v="${v}"><b>${b}</b><small>${s}</small></div>`).join("") + `</div>`;
+const sw = (key, label, hint) => `<div class="sw"><span>${label}<small>${hint}</small></span><div class="toggle" data-key="${key}"></div></div>`;
+const FMT = {};
+const range = (key, label, min, max, step, fmt) => { FMT[key] = fmt; return `<div style="margin-top:8px"><div style="display:flex;justify-content:space-between"><span>${label}</span><span id="${key}V"></span></div>
+  <input type="range" id="${key}" min="${min}" max="${max}" step="${step}"></div>`; };
+
+function swatches(sel, presets, key, customKey){
+  // picture cards made from real CS2 frames (cache/previews), like the color looks in the video
+  const rgb = v => v ? `rgb(${v[0]},${v[1]},${v[2]})` : "#445";
+  $(sel).className = "pgrid " + (key === "sky" ? "three" : "four");
+  $(sel).innerHTML = Object.entries(presets).map(([k,v]) => `<div class="pcard swatch" data-v="${k}">
+      <img src="/media/preview/${key}_${k}.jpg" alt="" onerror="this.style.visibility='hidden'">
+      <span class="pl"><i class="dot" style="background:${rgb(v)}"></i>${NAMES[k]||k}</span></div>`).join("")
+    + `<label class="pcard swatch" data-v="custom"><div class="c" id="${key}C" style="position:absolute;inset:0;opacity:.85"></div><span class="pl">🎨 ${NAMES.custom}</span><input type="color" hidden value="${S[customKey]}"></label>`;
+  $$(sel + " .swatch").forEach(e => e.onclick = () => { S[key] = e.dataset.v; paint(); });
+  const inp = $(sel + " input"); inp.oninput = () => { S[customKey] = inp.value; S[key] = "custom"; paint(); };
+}
+
+function drawMusic(){
+  $("#musicList").innerHTML = [{n:"", t:"Musiqasiz"}, ...OPT.music.map(n => ({n, t:n.replace(/\.[^.]+$/,"")}))].map(m =>
+    `<div class="track ${S.music===m.n?"on":""}" data-n="${esc(m.n)}"><div class="art">${m.n?"♪":"✕"}</div><div title="${esc(m.t)}">${esc(m.t)}</div></div>`).join("");
+  $$(".track").forEach(e => e.onclick = () => { S.music = e.dataset.n; const a = $("#musicPrev");
+    a.hidden = !S.music; if (S.music){ a.src = "/media/music/" + encodeURIComponent(S.music); a.currentTime = S.music_start; a.play().catch(()=>{}); } else a.pause();
+    drawMusic(); paint(); });
+}
+
+function paint(){
+  $$(".opt").forEach(o => [...o.children].forEach(r => r.classList.toggle("on", String(S[o.dataset.key]) === r.dataset.v)));
+  $$(".toggle[data-key]").forEach(t => t.classList.toggle("on", !!S[t.dataset.key]));
+  $$("input[type=range]").forEach(r => { r.value = S[r.id]; $("#" + r.id + "V").textContent = FMT[r.id](S[r.id]); });
+  $$("#skySw .swatch").forEach(e => e.classList.toggle("on", e.dataset.v === S.sky));
+  $$("#smokeSw .swatch").forEach(e => e.classList.toggle("on", e.dataset.v === S.smoke));
+  $$("[data-hud]").forEach(e => e.classList.toggle("on", e.dataset.hud === S.hud));
+  if ($("#voiceModeRow")) $("#voiceModeRow").hidden = !S.voice;
+  if ($("#skyC")){ $("#skyC").style.background = S.sky_custom; $("#smokeC").style.background = S.smoke_custom; }
+  const p = A.players.find(x => x.steamid === player);
+  const what = {kills:`${W.items.size} kill`, highlights:`${W.items.size} lahza`, round:`raund ${[...W.items].join(", ")}`, game:`${A.rounds.length} raund`}[W.mode];
+  const rows = [["O'yinchi", p ? p.name : "-"], ["Tanlangan", what], ["Sifat", `${S.resolution} · ${S.fps} FPS`],
+    ["Format", S.orientation === "vertical" ? "Vertikal" : "Gorizontal"], ["HUD", {full:"To'liq", killfeed:"Faqat killfeed", none:"Yo'q"}[S.hud]],
+    ["Ovozli chat", S.voice ? {pov:"Ekrandagi jamoa", both:"Ikkala jamoa", team:"Mening jamoam", enemies:"Raqiblar"}[S.voice_mode||"pov"] : "Yo'q"], ["Musiqa", S.music ? S.music.replace(/\.[^.]+$/,"") : "Yo'q"],
+    ["Ovoz balansi", `O'yin ${Math.round(S.game_volume*100)}% · Musiqa ${Math.round(S.music_volume*100)}%`],
+    ["Osmon", NAMES[S.sky]], ["Smoke", NAMES[S.smoke]], ["Dushman nigohi", {off:"Yo'q", each:"Har killdan keyin", end:"Oxirida"}[S.enemy_pov||"off"]],
+    ["Kinematik kirish", S.intro?"Ha":"Yo'q"], ["Skinchanger", S.skins?"Yoqilgan":"O'chiq"], ["Bo'sh joylar", S.cut_gaps===false?"Kesilmaydi":"Kesiladi"]];
+  $("#sum").innerHTML = rows.map(r => `<div class="r"><span class="muted">${r[0]}</span><span>${esc(r[1])}</span></div>`).join("")
+    + `<p class="muted" style="font-size:12px;margin-bottom:0">CS2 o'zi ochilib, yozib, yopiladi. Bu paytda o'yin oynasiga tegmang.</p>`;
+  persist();
+}
+
+let saveT; function persist(now){ clearTimeout(saveT); saveT = setTimeout(() => api("/api/settings", S).then(() => { if (now) cardPreview(); }).catch(()=>{}), now ? 0 : 500); }
+function cardPreview(){
+  const p = A.players.find(x => x.steamid === player);
+  const h = W && W.mode === "highlights" ? A.highlights.find(x => W.items.has(x.id)) : null;
+  const tags = (h ? h.tags : W && W.mode === "kills" ? [`${W.items.size} kill`, mapName()] : [mapName()]).map(t => "&tag=" + encodeURIComponent(t)).join("");
+  if ($("#cardPrev")) $("#cardPrev").src = `/api/card-preview?name=${encodeURIComponent(p ? p.name : "Player")}&sid=${player}${tags}&_=${Date.now()}`;
+}
+async function upload(file, kind){
+  if (!file) return;
+  const r = await fetch("/api/upload/" + kind, {method:"POST", headers:{"X-Filename": encodeURIComponent(file.name)}, body:file});
+  const j = await r.json(); const o = await api("/api/options"); OPT.music = o.music; OPT.logos = o.logos; return j.name;
+}
+
+async function create(){
+  const req = {demo:A.demo, mode:W.mode, items:[...W.items], steamid:player, title:W.title, settings:S, effects:W.effects};
+  $("#create").disabled = true;
+  let job;
+  try { job = await api("/api/job", req); } catch(e){ $("#footInfo").textContent = "Xato: " + e.message; $("#create").disabled = false; return; }
+  JOBS.unshift({id:job.id, title:W.title}); location.hash = "#/clips";
+}
+
+/* ------------------------------------------------------------------ clips page */
+function clipCard(c){
+  const d = new Date(c.created*1000).toLocaleDateString("uz-UZ");
+  return `<div class="vid" data-f="${esc(c.file)}"><div class="th" style="position:relative;cursor:pointer">
+      <img src="/media/thumb/${encodeURIComponent(c.file)}" style="width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#000" loading="lazy" alt="">
+      ${c.duration?`<span class="chip" style="position:absolute;right:8px;bottom:4px;background:#000c">${mmss(c.duration)}</span>`:""}
+      <span style="position:absolute;inset:0;display:grid;place-items:center;font-size:34px;color:#fffd">▶</span></div>
+    <div><b style="word-break:normal">${esc(c.title)}</b><div style="margin:6px 0">${c.tags.map(t => `<span class="chip ${/ace/i.test(t)?"ace":/clutch/i.test(t)?"clutch":""}">${esc(t)}</span>`).join("")}</div>
+      <div class="muted" style="margin-bottom:10px">${c.score?`<b style="color:var(--text)">${esc(c.score)}</b> · `:""}${esc(MAPS(c.map))} · ${d}</div>
+      <div style="display:flex;gap:8px"><a class="btn" style="flex:1;text-align:center" href="/media/output/${encodeURIComponent(c.file)}" download>⬇ Yuklab olish</a>
+      <a class="btn" href="#" data-del="${esc(c.file)}" style="color:var(--bad)">🗑 O'chirish</a></div></div></div>`;
+}
+function bindClipCards(root){
+  $$(root + " .th").forEach(t => t.onclick = () => { const f = t.parentElement.dataset.f;
+    t.outerHTML = `<video controls autoplay src="/media/output/${encodeURIComponent(f)}" style="width:100%;aspect-ratio:16/9;background:#000;display:block"></video>`; });
+  $$(root + " [data-del]").forEach(a => a.onclick = async e => { e.preventDefault();
+    if (!confirm(`"${a.dataset.del}" butunlay o'chirilsinmi? Qaytarib bo'lmaydi.`)) return;
+    await api("/api/clips/delete", {file:a.dataset.del}); route(); });
+}
+async function drawClips(){
+  CLIPS = await api("/api/clips");
+  const groups = [["all","Hammasi"],["Ace","Ace"],["4K","4K"],["3K","3K"],["clutch","Clutch"],["Montaj","Montaj"]];
+  const match = (c, g) => g === "all" || c.tags.some(t => t.toLowerCase().includes(g.toLowerCase()));
+  $("#clipPills").innerHTML = groups.map(([g,l]) => `<div class="pill ${fClip===g?"on":""}" data-g="${g}">${l}<small>${CLIPS.filter(c => match(c,g)).length}</small></div>`).join("");
+  $$("#clipPills .pill").forEach(p => p.onclick = () => { fClip = p.dataset.g; drawClips(); });
+  $("#cCount").textContent = `Jami ${CLIPS.length} ta klip · D:\\claude\\csdemo\\output`;
+  const list = CLIPS.filter(c => match(c, fClip));
+  $("#vids").innerHTML = list.length ? list.map(clipCard).join("") : `<div class="empty">Klip yo'q. Matchlar bo'limidan match ochib video yarating.</div>`;
+  bindClipCards("#vids");
+  JOBS.forEach(watchJob);
+}
+
+function watchJob(jb){
+  if (jb.box && document.body.contains(jb.box)) return;
+  const box = jb.box = document.createElement("div"); box.className = "job";
+  box.innerHTML = `<b>${esc(jb.title)}</b> <span class="muted">· tayyorlanmoqda</span><div class="progress"><i></i></div><div class="log"></div>`;
+  $("#jobBox").prepend(box);
+  const poll = async () => {
+    if (!document.body.contains(box)) return;
+    const j = await api("/api/job/" + jb.id);
+    box.querySelector("i").style.width = j.progress + "%";
+    const log = box.querySelector(".log"); log.textContent = j.log.join("\n"); log.scrollTop = 1e9;
+    if (j.state === "running") return setTimeout(poll, 1500);
+    JOBS = JOBS.filter(x => x.id !== jb.id);
+    box.querySelector(".muted").textContent = j.state === "done" ? "· tayyor" : "· xato";
+    if (j.state === "done") setTimeout(() => { box.remove(); drawClips(); }, 1500);
+  };
+  poll();
+}
+
+/* ------------------------------------------------------------------ skins page */
+async function drawSkins(){
+  const s = await api("/api/skins");
+  const demos = (await api("/api/demos")).demos.filter(d => d.analyzed && !d.error);
+  $("#skinBox").innerHTML = `<div class="sec"><h3>Skinlar qanday ishlaydi</h3>
+    <p class="muted" style="margin-top:0">Skinlarni <b>DemoTools2</b> vositasi qo'yadi. U CS2'ni o'zgartirmaydi, faqat demo ko'rilayotganda va faqat <code>-insecure</code> rejimida (VAC'siz) ishlaydi. Tanlovlaringiz bir marta saqlanadi va keyin har bir videoga o'zi qo'llanadi.</p>
+    <div class="sw"><span>Videolarda skinlarni qo'llash<small>${s.installed ? "DemoTools2 o'rnatilgan" : "DemoTools2 topilmadi"} · ${s.configured ? "skinlar saqlangan" : "hali skin tanlanmagan"}</small></span><div class="toggle ${S.skins?"on":""}" id="skinsT"></div></div></div>
+    <div class="sec"><h3>1. Skinlarni tanlash</h3>
+      <ol class="muted" style="margin-top:0;padding-left:18px;line-height:1.8">
+        <li>Quyidan demoni tanlab "CS2'da ochish"ni bosing. CS2 oyna rejimida ochiladi.</li>
+        <li>O'yinda <b>Insert</b> tugmasini bosing, DemoTools2 oynasi chiqadi.</li>
+        <li><b>Skins</b> bo'limida o'zingizni (o'z nikingizni) tanlang va pichoq, qo'lqop, agent, qurollar skinini belgilang. T va CT uchun alohida bo'lishi mumkin.</li>
+        <li>Yana <b>Insert</b>ni bosib oynani yoping va CS2'ni yoping. Tanlovlar o'zi saqlanadi.</li>
+      </ol>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><select id="skinDemo">${demos.map(d => `<option value="${esc(d.path)}">${MAPS(d.map)} · ${d.score_me}:${d.score_op} · ${esc(d.name)}</option>`).join("")}</select>
+      <button class="btn primary" id="skinLaunch" ${s.installed?"":"disabled"}>CS2'da ochish</button><span class="muted" id="skinMsg"></span></div></div>
+    <div class="sec"><h3>2. Video yaratish</h3><p class="muted" style="margin:0">Yuqoridagi tugma yoqilgan bo'lsa, Matchlar bo'limidan yaratilgan har bir video sizning skinlaringiz bilan yoziladi.</p></div>`;
+  $("#skinsT").onclick = () => { S.skins = !S.skins; persist(); drawSkins(); };
+  $("#skinLaunch").onclick = async () => { $("#skinMsg").textContent = "CS2 ochilmoqda...";
+    try { await api("/api/skins/launch", {demo: $("#skinDemo").value}); $("#skinMsg").textContent = "CS2 ochilmoqda. Demo yuklangach Insert'ni bosing."; }
+    catch(e){ $("#skinMsg").textContent = "Xato: " + e.message; } };
+}
+
+/* ------------------------------------------------------------------ skins page (loadout like a skin set) */
+let CAT = null, LOAD = {}, SKST = {};
+const GUN_ORDER = ["Rifles","Sniper Rifles","Pistols","SMGs","Heavy"];
+const CAT_UZ = {Rifles:"Avtomatlar","Sniper Rifles":"Snayperlar",Pistols:"To'pponchalar",SMGs:"Pistolet-pulemyotlar",Heavy:"Og'ir qurollar",Knives:"Pichoqlar",Gloves:"Qo'lqoplar"};
+async function drawLoadout(){
+  $("#skinBox").innerHTML = `<div class="muted">Skinlar katalogi yuklanmoqda...</div>`;
+  [SKST, CAT] = await Promise.all([api("/api/skins"), CAT ? CAT : api("/api/skins/catalog")]);
+  LOAD = SKST.loadout || {};
+  const byDef = Object.fromEntries(CAT.map(w => [w.def, w]));
+  const knife = LOAD.knife, gloves = LOAD.gloves;
+  const skinOf = it => { const w = it && byDef[it.def]; return w && w.skins.find(s => s.paint === it.paint); };
+  const card = (title, sub, it, key, kind) => { const s = skinOf(it); return `<div class="lo" data-key="${key}" data-kind="${kind}">
+      <div class="img">${s && s.image ? `<img src="${s.image}" loading="lazy" alt="">` : `<span class="muted">skin yo'q</span>`}</div>
+      <b>${esc(title)}</b><div style="color:${s ? s.color : "var(--muted)"};font-size:12px;min-height:16px">${s ? esc(s.name) : esc(sub)}</div>
+      <button class="btn" style="width:100%;margin-top:8px">Skinni sozlash</button></div>`; };
+  let html = `<div class="sec"><div class="sw"><span>Videolarda skinlarni qo'llash<small>${SKST.installed ? "DemoTools2 o'rnatilgan" : "DemoTools2 topilmadi"} · Bu yerda tanlaganingiz faqat sizning (SteamID ${esc(S.my_steamid)}) qurollaringizga qo'llanadi.</small></span>
+      <div class="toggle ${S.skins?"on":""}" id="skinsT"></div></div></div>
+    <h3>Pichoq va qo'lqop</h3><div class="lgrid">
+      ${card(knife ? (byDef[knife.def]||{}).name || "Pichoq" : "Pichoq", "standart pichoq", knife, "knife", "knife")}
+      ${card(gloves ? (byDef[gloves.def]||{}).name || "Qo'lqop" : "Qo'lqop", "standart qo'lqop", gloves, "gloves", "gloves")}</div>`;
+  for (const cat of GUN_ORDER){
+    const guns = CAT.filter(w => w.kind === "gun" && w.category === cat);
+    if (!guns.length) continue;
+    html += `<h3 style="margin-top:22px">${CAT_UZ[cat]||cat}</h3><div class="lgrid">` + guns.map(w => card(w.name, "standart", LOAD["gun:"+w.def], "gun:"+w.def, "gun")).join("") + `</div>`;
+  }
+  html += `<p class="muted" style="font-size:12px;margin-top:18px">Agentlar va stikerlarni DemoTools2 oynasida tanlash mumkin: <a href="#" id="dtOpen">CS2'da ochish</a>. Skin rasmlari ochiq katalogdan (CSGO-API) olinadi.</p>`;
+  $("#skinBox").innerHTML = html;
+  $("#skinsT").onclick = () => { S.skins = !S.skins; persist(); drawLoadout(); };
+  $$(".lo").forEach(c => c.onclick = () => pickSkin(c.dataset.key, c.dataset.kind));
+  $("#dtOpen").onclick = async e => { e.preventDefault(); const d = (await api("/api/demos")).demos.find(x => x.analyzed && !x.error);
+    try { await api("/api/skins/launch", {demo: d.path}); alert("CS2 ochilmoqda. Demo yuklangach Insert'ni bosing."); } catch(err){ alert(err.message); } };
+}
+
+function pickSkin(key, kind){
+  const cur = LOAD[key] || {};
+  const types = CAT.filter(w => w.kind === kind && (kind !== "gun" || "gun:"+w.def === key));
+  let def = cur.def || types[0].def, q = "", wear = cur.wear ?? 0.01, paint = cur.paint || 0;
+  const draw = () => {
+    const w = CAT.find(x => x.def === def);
+    const list = w.skins.filter(s => s.name.toLowerCase().includes(q.toLowerCase()));
+    showModal(`<div class="mhead"><div><h3>${esc(w.name)}</h3><div class="muted">Skinni tanlang, keyin "Saqlash"</div></div><button class="btn" onclick="closeModal()">Yopish</button></div>
+      <div class="mbody">
+        ${types.length > 1 ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">${types.map(t => `<div class="pill ${t.def===def?"on":""}" data-def="${t.def}">${esc(t.name)}</div>`).join("")}</div>` : ""}
+        <input type="text" id="sq" placeholder="Qidirish..." value="${esc(q)}" style="width:100%;margin-bottom:12px">
+        <div class="lgrid">${kind==="gun" ? `<div class="lo ${paint===0?"on":""}" data-p="0"><div class="img"><span class="muted">standart</span></div><b>Skinsiz</b></div>` : ""}
+          ${list.map(s => `<div class="lo ${s.paint===paint?"on":""}" data-p="${s.paint}"><div class="img"><img src="${s.image}" loading="lazy" alt=""></div><b style="color:${s.color};font-size:13px">${esc(s.name)}</b></div>`).join("")}</div>
+      </div>
+      <div class="mfoot"><span style="flex:1;max-width:340px">Eskirganlik (wear): <b id="wv">${wear.toFixed(2)}</b><input type="range" id="wr" min="0" max="1" step="0.01" value="${wear}"></span>
+        <button class="btn primary" id="saveSkin">Saqlash</button></div>`);
+    $$("[data-def]").forEach(p => p.onclick = () => { def = +p.dataset.def; paint = 0; draw(); });
+    $("#sq").oninput = e => { q = e.target.value; const pos = e.target.selectionStart; draw(); $("#sq").focus(); $("#sq").setSelectionRange(pos,pos); };
+    $$("[data-p]").forEach(c => c.onclick = () => { paint = +c.dataset.p; $$("[data-p]").forEach(x => x.classList.toggle("on", x === c)); });
+    $("#wr").oninput = e => { wear = +e.target.value; $("#wv").textContent = wear.toFixed(2); };
+    $("#saveSkin").onclick = async () => {
+      const items = {...LOAD};
+      if (kind === "gun" && !paint) delete items[key];
+      else items[key] = {...cur, kind, def, side: cur.side || "both", paint, wear: Math.max(wear, 0.0001), seed: cur.seed || 0, stattrak: cur.stattrak ?? -1, extra: cur.extra || {}};
+      try { await api("/api/skins/save", {items}); closeModal(); drawLoadout(); } catch(e){ alert(e.message); }
+    };
+  };
+  draw();
+}
+
+/* ------------------------------------------------------------------ queue page (batch progress) */
+const OPEN = new Set(); let qTimer;
+const ST_UZ = {pending:"Navbatda", running:"Ishlanmoqda", done:"Tayyor", failed:"Bo'lmadi", skipped:"Kerak emas"};
+const ST_IC = {pending:"○", running:"⟳", done:"✓", failed:"✕", skipped:"–"};
+async function drawQueue(){
+  clearTimeout(qTimer);
+  let b; try { b = await api("/api/batch"); } catch(e){ return; }
+  const ms = b.matches || [];
+  const done = ms.filter(m => m.state === "done").length, failed = ms.filter(m => m.state === "failed").length;
+  const cur = ms.find(m => m.state === "running");
+  const total = ms.length ? Math.round(100 * (done + failed + (cur ? cur.progress/100 : 0)) / ms.length) : 0;
+  const alive = b.running && (Date.now()/1000 - (b.updated||0) < 600);
+  $("#qSub").textContent = alive ? (b.cs2 ? "CS2 hozir yozmoqda · o'yin oynasiga tegmang" : "Ishlab turibdi") : "To'xtagan";
+  $("#qTotal").innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">Barcha videolar</h3>
+      <span><b>${done}</b> / ${ms.length} match tayyor${failed ? ` · <span style="color:var(--bad)">${failed} ta o'ynab bo'lmadi</span>` : ""}</span></div>
+    <div class="progress" style="height:12px"><i style="width:${total}%"></i></div>
+    <div class="muted">${cur ? `Hozir: <b style="color:var(--text)">${esc(cur.name)}</b>` : (alive ? "Yangi demo kutilmoqda" : "")}</div>`;
+  const stBadge = m => `<span class="chip" style="${m.state==="done"?"border-color:var(--accent);color:var(--accent)":m.state==="failed"?"border-color:var(--bad);color:var(--bad)":m.state==="running"?"border-color:var(--warn);color:var(--warn)":""}">${ST_IC[m.state]} ${ST_UZ[m.state]}</span>`;
+  $("#qList").innerHTML = ms.map((m, i) => {
+    const open = OPEN.has(m.name) || (m.state === "running" && !OPEN.has("!" + m.name));
+    const steps = (m.steps || []).map(s => `<div class="qstep ${s.state}"><span class="ic">${ST_IC[s.state]}</span>
+        <span style="flex:1">${esc(s.label)}${s.detail && s.state === "running" ? `<div class="muted" style="font-size:12px">${esc(String(s.detail).replace(/\[\w+\]\s*\w+,\s*/, ""))}</div>` : ""}
+        ${s.state === "running" && s.progress != null ? `<div class="progress" style="height:5px;margin:6px 0 0"><i style="width:${s.progress}%"></i></div>` : ""}</span>
+        <span class="muted" style="font-size:12px">${ST_UZ[s.state]}</span></div>`).join("");
+    return `<div class="qm sec" style="padding:12px 16px">
+      <div class="qhead" data-q="${esc(m.name)}" style="display:flex;align-items:center;gap:12px;cursor:pointer">
+        <span class="tog" style="transition:.2s;display:inline-block;transform:rotate(${open?90:0}deg)">›</span>
+        <div style="flex:1"><b>${esc(m.map)} ${esc(m.score)}</b> <span class="muted" style="font-size:12px">${esc(m.date)}${m.kills!=null?` · ${m.kills} kill`:""}</span>
+          <div class="progress" style="height:6px;margin:6px 0 0"><i style="width:${m.progress||0}%"></i></div></div>
+        ${stBadge(m)}</div>
+      <div ${open ? "" : "hidden"} style="margin-top:10px">${steps || `<div class="muted">${esc(m.note || (m.state === "done" ? "Videolar tayyor: videos\\" + m.name : "Navbatda"))}</div>`}</div></div>`;
+  }).join("") || `<div class="empty">Navbat bo'sh</div>`;
+  $$(".qhead").forEach(h => h.onclick = () => { const n = h.dataset.q;
+    const isOpen = !h.nextElementSibling.hidden;
+    if (isOpen){ OPEN.delete(n); OPEN.add("!" + n); } else { OPEN.add(n); OPEN.delete("!" + n); }
+    drawQueue(); });
+  $("#qLog").textContent = (b.log || []).join("\n");
+  qBadge(b);
+  if (!$("#pgQueue").hidden) qTimer = setTimeout(drawQueue, 3000);
+}
+function qBadge(b){
+  const ms = b.matches || [], d = ms.filter(m => m.state === "done").length;
+  const el = $("#qBadge"); el.hidden = !ms.length; el.textContent = `${d}/${ms.length}`;
+}
+setInterval(() => api("/api/batch").then(qBadge).catch(()=>{}), 15000);
+
+/* ------------------------------------------------------------------ settings page */
+function drawSettings(){
+  $("#setBox").innerHTML = `<div class="sec"><h3>Siz</h3>
+      <div class="sw"><span>SteamID64<small>Matchlarda sizning killaringiz shu ID bo'yicha topiladi</small></span><input type="text" id="my_steamid" value="${esc(S.my_steamid)}" style="width:220px"></div></div>
+    <div class="sec"><h3>Brend va karta</h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><input type="text" id="brand_name2" placeholder="Brend nomi" style="flex:1" value="${esc(S.brand_name||"")}">
+      <select id="brand_logo2"><option value="">Logosiz</option>${OPT.logos.map(l => `<option ${l===S.brand_logo?"selected":""}>${esc(l)}</option>`).join("")}</select>
+      <label class="btn">Logo yuklash<input type="file" id="logoFile2" accept="image/*" hidden></label></div>
+      <img class="cardprev" id="setCard" alt=""></div>
+    <div class="sec"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">Musiqa kutubxonasi</h3>
+      <label class="btn">Musiqa qo'shish<input type="file" id="musicFile2" accept="audio/*" hidden></label></div>
+      <div class="muted" style="margin-top:10px">${OPT.music.length ? OPT.music.map(esc).join("<br>") : "Hali musiqa yo'q"}</div></div>`;
+  const reCard = () => $("#setCard").src = `/api/card-preview?name=${encodeURIComponent(S.faceit_nick || "Player")}&sid=${S.my_steamid}&tag=Ace&_=${Date.now()}`;
+  reCard();
+  $("#my_steamid").onchange = e => { S.my_steamid = e.target.value.trim(); persist(); };
+  $("#brand_name2").onchange = e => { S.brand_name = e.target.value; api("/api/settings", S).then(reCard); };
+  $("#brand_logo2").onchange = e => { S.brand_logo = e.target.value; api("/api/settings", S).then(reCard); };
+  $("#logoFile2").onchange = e => upload(e.target.files[0], "logo").then(n => { S.brand_logo = n; api("/api/settings", S).then(drawSettings); });
+  $("#musicFile2").onchange = e => upload(e.target.files[0], "music").then(drawSettings);
+}
+
+function showModal(html){ $("#modal").innerHTML = html; $("#ov").hidden = false; document.body.style.overflow = "hidden"; }
+function closeModal(){ $("#ov").hidden = true; document.body.style.overflow = ""; $("#musicPrev")?.pause(); }
+$("#ov").onclick = e => { if (e.target.id === "ov") closeModal(); };
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
+document.addEventListener("click", e => { if (!e.target.closest(".pop,.fxbtn")) $$(".pop").forEach(p => p.remove()); });
+
+$("#playerSel").onchange = e => { player = e.target.value; drawMatch(); };
+$("#actGame").onclick = () => openWizard({mode:"game", items:[], step:2, title:`${mapName()} to'liq o'yin`});
+$("#actRound").onclick = openRounds;
+$("#actMontage").onclick = () => openWizard({mode:"kills", items:[], step:1, title:`${mapName()} montage`});
+init();
+</script>
+</body>
+</html>
