@@ -862,6 +862,7 @@ def cs2_running():
 
 
 REC_PROGRESS = None  # optional callback(done_parts, total_parts) while CS2 records
+STALL_MIN = 10  # minutes without a new part before a CS2 run counts as stuck
 REC_CACHE = REC_DIR / "cache"
 REC_KEYS = ("rec_version", "noseek", "resolution", "fps", "hud", "xray", "voice", "voice_mode", "smoke", "smoke_custom", "sky", "sky_custom", "skins")
 
@@ -950,11 +951,20 @@ def record(demo, segs, st, job_dir, log, cache=True):
                 raise RuntimeError("CS2 ochilmadi. Steam ochiqmi?")
             time.sleep(2)
         ids = [s["id"] for s in p]
+        last, seen = time.time(), -1
         while cs2_running():
             time.sleep(3)
+            # a take folder appears when a part starts recording; count the ones already finished
+            started = sum(1 for i in ids if any((job_dir / "rec").glob(f"{i}*")))
+            if started != seen:
+                last, seen = time.time(), started
+            elif time.time() - last > STALL_MIN * 60:
+                # CS2 sits in the menu (demo did not load) or froze: close it, the parts left are retried
+                log(f"CS2 {STALL_MIN} daqiqa davomida hech narsa yozmadi, yopilmoqda.")
+                subprocess.run(["taskkill", "/F", "/IM", "cs2.exe"], capture_output=True)
+                time.sleep(5)
+                break
             if REC_PROGRESS:
-                # a take folder appears when a part starts recording; count the ones already finished
-                started = sum(1 for i in ids if any((job_dir / "rec").glob(f"{i}*")))
                 try:
                     REC_PROGRESS(max(0, started - 1), len(ids))
                 except Exception:

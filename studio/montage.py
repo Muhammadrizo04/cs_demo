@@ -142,10 +142,23 @@ def _faceit_dates():
     return {m["match_id"]: m.get("started_at") for m in json.loads(f.read_text(encoding="utf-8"))}
 
 
+BAD_FILE = core.CACHE / "templates" / "bad_demos.json"
+
+
+def bad_demos():
+    return set(json.loads(BAD_FILE.read_text(encoding="utf-8"))) if BAD_FILE.exists() else set()
+
+
+def mark_bad(demo):
+    BAD_FILE.parent.mkdir(parents=True, exist_ok=True)
+    BAD_FILE.write_text(json.dumps(sorted(bad_demos() | {Path(demo).name}), indent=1), encoding="utf-8")
+
+
 def _analyses():
     out = []
+    bad = bad_demos()
     for d in core.list_demos():
-        if not d.get("analyzed") or d.get("error"):
+        if not d.get("analyzed") or d.get("error") or Path(d["path"]).name in bad:
             continue
         c = core.cache_file(d["path"])
         if c.exists():
@@ -390,7 +403,24 @@ def layout(beats, fps):
     return cuts[0], clips
 
 
+class DemoFailed(RuntimeError):
+    def __init__(self, demo, err):
+        super().__init__(str(err))
+        self.demo = demo
+
+
 def run(job, req, log, st):
+    """A match CS2 cannot record (crash, demo will not load) is left out and its moments get other kills."""
+    for attempt in range(4):
+        try:
+            return _run(job, req, log, st)
+        except DemoFailed as e:
+            mark_bad(e.demo)
+            log(f"{Path(e.demo).name} yozilmadi ({e}). Bu match chiqarib tashlandi, o'rniga boshqa killar olinadi.")
+    raise RuntimeError("Bir necha match yozilmadi, montaj to'xtatildi")
+
+
+def _run(job, req, log, st):
     """req: {"template": id, "settings": {...}}; picks and beats come from the saved template choices."""
     t = next(x for x in templates() if x["id"] == req["template"])
     song = song_for(t)
@@ -428,7 +458,10 @@ def run(job, req, log, st):
         core.spec_slots(Path(demo), segs)
         log(f"Match {n}/{len(segs_by_demo)}: {Path(demo).name}, {len(segs)} ta kill.")
         (job_dir / f"d{n}").mkdir(exist_ok=True)
-        core.record(Path(demo), segs, st, job_dir / f"d{n}", log)
+        try:
+            core.record(Path(demo), segs, st, job_dir / f"d{n}", log)
+        except RuntimeError as e:
+            raise DemoFailed(demo, e) from e
         done += len(segs)
         job["progress"] = 5 + int(60 * done / len(clips))
     segs = {s["moment"]: s for ss in segs_by_demo.values() for s in ss}
