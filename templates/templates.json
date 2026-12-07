@@ -2,7 +2,7 @@
   "_about": "Super montaj templates. Each template: a song from music\\ (matched by name, or chosen on the page), and a list of moments. Every moment has a rule preset (see studio/montage.py RULES): the kill placed there is rated best / good / ok by how well it fits. 'slots' = [[preset, count], ...] spread evenly over the moments; 'pace' = average seconds between kills, used to find the kill moments on the song's beats.",
   "templates": [
     {"id": "billie-jean", "name": "Billie Jean", "slots": [["sniper", 11], ["deagle", 20]], "pace": 1.05},
-    {"id": "awp-flicks", "name": "AWP Flicks", "slots": [["sniper", 16]], "pace": 3.0},
+    {"id": "awp-flicks", "name": "AWP Flicks", "slots": [["sniper", 16]], "pace": 2.0, "style": "teaser", "intro": 16.3},
     {"id": "deagle-headshots", "name": "Deagle Headshots", "slots": [["deagle_hs", 17]], "pace": 0.7},
     {"id": "shape-of-you", "name": "Shape of You", "slots": [["deagle", 16]], "pace": 0.8},
     {"id": "idfc", "name": "IDFC", "slots": [["sniper", 7]], "pace": 2.3},

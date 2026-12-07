@@ -377,14 +377,50 @@ def find_beats(song, n, start=0.0, pace=1.0):
     return out
 
 
+def find_drop(song):
+    """Where the song gets loud (the drop / chorus): the biggest jump of the 6 s average loudness."""
+    import numpy as np
+    f = TDIR / f"drop_{norm(song.stem)}_{int(song.stat().st_mtime)}.json"
+    if f.exists():
+        return json.loads(f.read_text())
+    x, sr = _pcm(song)
+    w = sr // 10
+    n = len(x) // w
+    db = 20 * np.log10(np.sqrt((x[:n * w].reshape(n, w) ** 2).mean(1)) + 1e-6)
+    best, at = -1e9, 20.0
+    for i in range(120, max(121, int(n * 0.6))):  # not in the first 12 s
+        d = float(db[i:i + 60].mean() - db[i - 60:i].mean())
+        if d > best:
+            best, at = d, i / 10
+    # snap to the strongest hit within 0.4 s
+    env, rate = onset_envelope(song)
+    a, b = int((at - 0.4) * rate), int((at + 0.4) * rate)
+    at = round((a + int(np.argmax(env[a:b]))) / rate, 3) if b > a else at
+    f.write_text(json.dumps(at))
+    return at
+
+
+def teaser_plan(t):
+    """Teaser style: (music start, drop). Before the drop each kill is shown up to the moment the
+    crosshair reaches the enemy and freezes there; from the drop the same kills play out on the beat."""
+    cfg = user_cfg(t["id"])
+    song = song_for(t)
+    drop = float(cfg.get("drop") or t.get("drop") or find_drop(song))
+    start = cfg.get("start")
+    start = float(start) if start not in (None, 0, 0.0) else max(0.0, drop - float(t.get("intro", 16.0)))
+    return start, drop
+
+
 def get_beats(t):
     cfg = user_cfg(t["id"])
     song = song_for(t)
     n = len(t["moments"])
-    key = f"{song.name}|{int(song.stat().st_mtime)}|{cfg.get('start', 0.0)}|{cfg.get('pace', t['pace'])}|{n}"
+    teaser = t.get("style") == "teaser"
+    first = teaser_plan(t)[1] + 1.2 if teaser else float(cfg.get("start", 0.0))
+    key = f"{song.name}|{int(song.stat().st_mtime)}|{first}|{cfg.get('pace', t['pace'])}|{n}|{teaser}"
     if cfg.get("beats") and len(cfg["beats"]) == n and (cfg.get("beats_key") == key or cfg.get("beats_manual")):
         return cfg["beats"]
-    beats = find_beats(song, n, float(cfg.get("start", 0.0)), float(cfg.get("pace", t["pace"])))
+    beats = find_beats(song, n, first, float(cfg.get("pace", t["pace"])))
     cfg.update(beats=beats, beats_key=key, beats_manual=False)
     save_user_cfg(t["id"], cfg)
     return beats
@@ -395,17 +431,38 @@ LEAD_MAX, LEAD_FIRST, TAIL_LAST = 1.6, 1.8, 2.4
 SHOT_EARLY = 0.1  # the shot shows on screen ~0.1 s before the kill tick: put the shot on the beat
 
 
-def layout(beats, fps):
+TEASE_GAP = 0.3    # a teaser stops this long before the shot: the crosshair is not on the enemy yet
+TEASE_PLAY = 1.7   # at most this much of a teaser plays before it freezes
+LEAD_PAYOFF = 2.6  # after the drop a teased kill may show this much before the shot
+
+
+def layout(beats, fps, first_cut=None, lead_max=LEAD_MAX):
     """Cut points so that kill i lands on beats[i]. Returns music start and per clip (dur, kill offset) in frames."""
-    cuts = [max(0.0, beats[0] - LEAD_FIRST)]
+    cuts = [max(0.0, beats[0] - LEAD_FIRST) if first_cut is None else first_cut]
     for i in range(1, len(beats)):
-        cuts.append(beats[i] - min(LEAD_MAX, 0.55 * (beats[i] - beats[i - 1])))
+        cuts.append(beats[i] - min(lead_max, 0.55 * (beats[i] - beats[i - 1])))
     cuts.append(beats[-1] + TAIL_LAST)
     fr = [round(c * fps) for c in cuts]
     clips = []
     for i in range(len(beats)):
         clips.append({"frames": fr[i + 1] - fr[i], "kill": round(beats[i] * fps) - fr[i]})
     return cuts[0], clips
+
+
+def teaser_layout(song, start, drop, n, fps):
+    """n teaser slots between the music start and the drop, cut on the song's hits."""
+    import numpy as np
+    env, rate = onset_envelope(song)
+    peaks = np.where((env[1:-1] > env[:-2]) & (env[1:-1] >= env[2:]) & (env[1:-1] > 0.3))[0] + 1
+    times = peaks / rate
+    cuts = [start]
+    for i in range(1, n):
+        want = start + (drop - start) * i / n
+        near = times[(times > cuts[-1] + 1.0) & (times < drop - 1.0 * (n - i)) & (np.abs(times - want) < 0.6)]
+        cuts.append(float(near[np.argmin(np.abs(near - want))]) if len(near) else want)
+    cuts.append(drop)
+    fr = [round(c * fps) for c in cuts]
+    return [fr[i + 1] - fr[i] for i in range(n)]
 
 
 class DemoFailed(RuntimeError):
@@ -445,7 +502,16 @@ def _run(job, req, log, st):
         log(f"{len(missing)} ta momentga mos kill topilmadi, boshqa headshot killar qo'yildi.")
     beats = get_beats(t)
     fps = int(st["fps"])
-    m0, clips = layout(beats, fps)
+    teaser = t.get("style") == "teaser"
+    teases = []
+    if teaser:
+        m0, drop = teaser_plan(t)
+        nt = min(len(beats), max(3, round((drop - m0) / 2.1)))
+        teases = teaser_layout(song, m0, drop, nt, fps)
+        _, clips = layout(beats, fps, first_cut=drop, lead_max=LEAD_PAYOFF)
+        log(f"Tizer: {nt} ta kill {m0:.1f}-{drop:.1f} s da to'xtab ko'rsatiladi, keyin hammasi ritmda.")
+    else:
+        m0, clips = layout(beats, fps)
     me = st["my_steamid"]
     log(f"{t['name']}: {len(clips)} ta moment, {len({by_key[picks[i]]['demo'] for i in picks})} ta matchdan.")
 
@@ -454,6 +520,8 @@ def _run(job, req, log, st):
     for i, c in enumerate(clips):
         k = by_key[picks[i]]
         pre, post = c["kill"] / fps, (c["frames"] - c["kill"]) / fps
+        if i < len(teases):
+            pre = max(pre, TEASE_GAP + TEASE_PLAY)
         s = {"steamid": me, "start": k["tick"] - int((pre + SHOT_EARLY + 0.4) * TICK), "end": k["tick"] + int((post + 0.4) * TICK),
              "kills": [k["tick"]], "kill_ids": [k["kill_id"]], "card": None, "round": k["round"], "moment": i,
              "ktick": k["tick"], "pre": pre}
@@ -479,6 +547,14 @@ def _run(job, req, log, st):
 
     # 2) cut every clip to its exact length, kill on the beat
     parts = []
+    for i, frames in enumerate(teases):  # teasers: play up to just before the shot, then hold that frame
+        s = segs[i]
+        base = s.get("offset") or 0.0
+        play = min(TEASE_PLAY, 0.6 * frames / fps)
+        ss = base + (s["ktick"] - s["start"]) / TICK - SHOT_EARLY - TEASE_GAP - play
+        out = job_dir / f"tease_{i + 1:02d}.mp4"
+        cut_clip(s, ss, frames, fps, st, out, hold_from=play)
+        parts.append(out)
     for i, c in enumerate(clips):
         s = segs[i]
         base = s.get("offset") or 0.0
@@ -499,7 +575,7 @@ def _run(job, req, log, st):
     log(f"Tayyor: output\\{final.name}")
 
 
-def cut_clip(s, ss, frames, fps, st, out, slow=False, kill_at=0.0):
+def cut_clip(s, ss, frames, fps, st, out, slow=False, kill_at=0.0, hold_from=None):
     """One moment: `frames` frames from `ss` seconds into the recording, game sound quieter.
     The last moment plays its kill in slow motion (it has no next beat to wait for)."""
     ff = core.ffmpeg_bin()
@@ -511,7 +587,11 @@ def cut_clip(s, ss, frames, fps, st, out, slow=False, kill_at=0.0):
     inputs = ["-ss", f"{max(0.0, ss):.3f}", "-i", s["video"]]
     inputs += ["-ss", f"{max(0.0, ss):.3f}", "-i", s["audio"]] if s.get("audio") else \
         ["-f", "lavfi", "-t", f"{dur + 2:.3f}", "-i", "anullsrc=r=48000:cl=stereo"]
-    if slow:
+    if hold_from is not None:  # freeze on the last played frame, game sound stops with it
+        v = (f"[0:v]trim=0:{hold_from:.3f},setpts=PTS-STARTPTS,"
+             f"tpad=stop_mode=clone:stop_duration={dur - hold_from + 0.2:.3f},{scale},fps={fps},setsar=1")
+        au = f"[1:a]aresample=48000,atrim=0:{hold_from:.3f},afade=t=out:st={max(0.0, hold_from - 0.08):.3f}:d=0.08,volume={gv:.2f}"
+    elif slow:
         a, b = max(0.0, kill_at - 0.3), min(dur, kill_at + 0.6)
         v = (f"[0:v]split=3[x0][x1][x2];[x0]trim=0:{a:.3f},setpts=PTS-STARTPTS[v0];"
              f"[x1]trim={a:.3f}:{b:.3f},setpts=2*(PTS-STARTPTS)[v1];[x2]trim={b:.3f}:{dur:.3f},setpts=PTS-STARTPTS[v2];"
@@ -566,7 +646,7 @@ def update(tid, body):
     if "song" in body:
         cfg["song"] = body["song"] or None
         cfg.pop("beats", None)
-    for k in ("start", "pace"):
+    for k in ("start", "pace", "drop"):
         if k in body:
             cfg[k] = float(body[k])
             cfg["beats_manual"] = False
