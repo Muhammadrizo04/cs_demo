@@ -121,6 +121,12 @@ class Handler(BaseHTTPRequestHandler):
                     "sky": {k: v for k, v in core.SKY_PRESETS.items()},
                     "outputs": sorted((f.name for f in core.OUT_DIR.glob("*.mp4")), reverse=True)[:30],
                 })
+            if p == "/api/templates":
+                import montage
+                return self.send_json(montage.overview())
+            if p.startswith("/api/template/"):
+                import montage
+                return self.send_json(montage.detail(p.split("/")[-1]))
             if p == "/api/jobs":
                 return self.send_json([{"id": j["id"], "title": j.get("title")} for j in core.JOBS.values()
                                        if j["state"] == "running"])
@@ -155,6 +161,9 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         p = urlparse(self.path).path
         try:
+            if p.startswith("/api/template/"):
+                import montage
+                return self.send_json(montage.update(p.split("/")[-1], json.loads(self.body() or b"{}")))
             if p == "/api/analyze":
                 req = json.loads(self.body())
                 with ANALYZE_LOCK:

@@ -185,6 +185,24 @@ th{color:var(--muted);font-weight:500}
 .qstep.failed .ic{background:var(--bad);color:#fff}
 .qstep.skipped{opacity:.5}
 @keyframes spin{to{transform:rotate(360deg)}}
+.tcard{position:relative;border:1px solid var(--line);border-radius:var(--radius);padding:18px;cursor:pointer;min-height:150px;
+  background:radial-gradient(500px 160px at 100% 0,#1d3a33 0,transparent 70%),linear-gradient(135deg,#151d2b,#0d121b);display:flex;flex-direction:column;gap:6px}
+.tcard:hover{border-color:var(--accent)}
+.tcard h3{font-size:24px;margin:0 0 4px}
+.st{display:inline-block;font-size:12px;border-radius:10px;padding:3px 10px;align-self:flex-start}
+.st.ok{background:var(--accentbg);color:var(--accent)} .st.no{background:#2a1f10;color:var(--warn)} .st.song{background:#2a1218;color:#ff8aa0}
+.tier{display:inline-block;font-size:11px;font-weight:700;border-radius:8px;padding:2px 8px}
+.tier.t3{background:#103a22;color:#4ade80} .tier.t2{background:#10263f;color:#60a5fa} .tier.t1{background:#3a2f10;color:#facc15} .tier.t0{background:#2a1218;color:#ff8aa0}
+.mnav{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.mnav button{width:38px;height:34px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;font-weight:700}
+.mnav button.t3{border-color:#2f7a4c} .mnav button.t2{border-color:#2f5a8a} .mnav button.t1{border-color:#8a7a2f} .mnav button.t0{border-color:var(--bad);color:var(--bad)}
+.mnav button.on{background:var(--accent);color:#04140e;border-color:var(--accent)}
+.krow{display:grid;grid-template-columns:90px 1fr auto;gap:10px;align-items:center;padding:9px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:6px;cursor:pointer;background:var(--panel2)}
+.krow:hover{border-color:var(--accent)} .krow.on{border-color:var(--accent);background:var(--accentbg)}
+.timeline{position:relative;height:38px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);margin:10px 0;overflow:hidden}
+.timeline i{position:absolute;top:6px;bottom:6px;width:3px;margin-left:-1px;background:var(--accent);border-radius:2px}
+.timeline i.cur{background:var(--warn)}
+.timeline .ph{position:absolute;top:0;bottom:0;width:2px;background:#fff}
 .empty{padding:40px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:var(--radius)}
 </style>
 </head>
@@ -193,6 +211,7 @@ th{color:var(--muted);font-weight:500}
 <nav>
   <div class="logo">Highlight <b>Studio</b></div>
   <a href="#/matches" data-nav="matches"><i>▦</i>Matchlar</a>
+  <a href="#/super" data-nav="super"><i>★</i>Super montaj</a>
   <a href="#/clips" data-nav="clips"><i>▶</i>Kliplar</a>
   <a href="#/queue" data-nav="queue"><i>⟳</i>Navbat <span id="qBadge" class="chip" style="margin-left:auto;padding:0 7px" hidden></span></a>
   <a href="#/skins" data-nav="skins"><i>✦</i>Skinlar</a>
@@ -213,6 +232,16 @@ th{color:var(--muted);font-weight:500}
     </div>
     <div id="mList"></div>
     <p class="muted" style="font-size:12px" id="folders"></p>
+  </section>
+
+  <section id="pgSuper" hidden>
+    <div class="ptitle"><div><h1>Super montaj</h1><div class="muted" id="supSub"></div></div></div>
+    <div id="supBox"></div>
+  </section>
+
+  <section id="pgTpl" hidden>
+    <button class="btn ghost" onclick="location.hash='#/super'">← Shablonlar</button>
+    <div id="tplBox"></div>
   </section>
 
   <section id="pgClips" hidden>
@@ -308,9 +337,11 @@ async function route(){
   const [, page, arg] = h.split("/");
   closeModal();
   $$("section").forEach(s => s.hidden = true);
-  $$("nav a").forEach(a => a.classList.toggle("on", a.dataset.nav === (page === "match" ? "matches" : page)));
+  $$("nav a").forEach(a => a.classList.toggle("on", a.dataset.nav === (page === "match" ? "matches" : page === "tpl" ? "super" : page)));
   if (page === "match"){ $("#pgMatch").hidden = false; return openDemo(decodeURIComponent(arg)); }
   if (page === "clips"){ $("#pgClips").hidden = false; return drawClips(); }
+  if (page === "super"){ $("#pgSuper").hidden = false; return drawSuper(); }
+  if (page === "tpl"){ $("#pgTpl").hidden = false; return openTpl(decodeURIComponent(arg)); }
   if (page === "skins"){ $("#pgSkins").hidden = false; return drawLoadout(); }
   if (page === "queue"){ $("#pgQueue").hidden = false; return drawQueue(); }
   if (page === "settings"){ $("#pgSettings").hidden = false; return drawSettings(); }
@@ -660,7 +691,7 @@ function bindClipCards(root){
 }
 async function drawClips(){
   CLIPS = await api("/api/clips");
-  const groups = [["all","Hammasi"],["Ace","Ace"],["4K","4K"],["3K","3K"],["clutch","Clutch"],["Montaj","Montaj"]];
+  const groups = [["all","Hammasi"],["Ace","Ace"],["4K","4K"],["3K","3K"],["clutch","Clutch"],["Montaj","Montaj"],["Super montaj","Super montaj"]];
   const match = (c, g) => g === "all" || c.tags.some(t => t.toLowerCase().includes(g.toLowerCase()));
   $("#clipPills").innerHTML = groups.map(([g,l]) => `<div class="pill ${fClip===g?"on":""}" data-g="${g}">${l}<small>${CLIPS.filter(c => match(c,g)).length}</small></div>`).join("");
   $$("#clipPills .pill").forEach(p => p.onclick = () => { fClip = p.dataset.g; drawClips(); });
@@ -821,6 +852,107 @@ function qBadge(b){
   const el = $("#qBadge"); el.hidden = !ms.length; el.textContent = `${d}/${ms.length}`;
 }
 setInterval(() => api("/api/batch").then(qBadge).catch(()=>{}), 15000);
+
+/* ------------------------------------------------------------------ super montaj */
+const TIER_UZ = {3:"Eng yaxshi", 2:"Yaxshi", 1:"Maqbul", 0:"Yo'q"};
+const tierChip = n => `<span class="tier t${n}">${TIER_UZ[n]}</span>`;
+let supTimer;
+async function drawSuper(){
+  clearTimeout(supTimer);
+  const r = await api("/api/templates");
+  const ex = r.extra;
+  $("#supSub").textContent = ex.busy ? `Killar tahlil qilinmoqda: ${ex.done}/${ex.total}` : `Barcha matchlaringizdan ${r.kills} ta kill`;
+  $("#supBox").innerHTML = `<div class="grid">` + r.templates.map(t => `<div class="tcard" data-t="${t.id}">
+      <h3>${esc(t.name)}</h3>
+      <div class="muted">${t.moments} ta moment</div>
+      ${t.missing ? `<span class="st no">${t.missing} ta moment yetishmaydi</span>` : `<span class="st ok">✓ Qilsa bo'ladi</span>`}
+      ${t.song ? `<span class="muted" style="font-size:12px">♪ ${esc(t.song)}</span>` : `<span class="st song">Qo'shiq yo'q</span>`}
+      <div style="margin-top:auto">${t.best ? tierChip(3)+" "+t.best+" &nbsp;" : ""}${t.good ? tierChip(2)+" "+t.good+" &nbsp;" : ""}${t.ok ? tierChip(1)+" "+t.ok : ""}</div>
+    </div>`).join("") + `</div>
+    <p class="muted" style="font-size:12px;margin-top:14px">Qo'shiqni <code>music\\</code> papkasiga shablon nomi bilan qo'ying (masalan "Billie Jean.mp3") yoki shablon ichida tanlang.</p>`;
+  $$(".tcard").forEach(c => c.onclick = () => location.hash = "#/tpl/" + c.dataset.t);
+  if (ex.busy && !$("#pgSuper").hidden) supTimer = setTimeout(drawSuper, 3000);
+}
+
+let T = null, TM = 0;
+async function openTpl(id){
+  $("#tplBox").innerHTML = `<div class="muted">Yuklanmoqda...</div>`;
+  T = await api("/api/template/" + id); TM = 0; drawTpl();
+}
+async function tplPost(body){ T = await api("/api/template/" + T.id, body); drawTpl(); }
+function drawTpl(){
+  const ms = T.moments, m = ms[TM];
+  const miss = ms.filter(x => !x.pick).length;
+  const len = T.song_len || 1;
+  const span = T.beats ? [Math.max(0, T.beats[0] - 2), T.beats[T.beats.length-1] + 3] : [0, len];
+  const pos = t => 100 * (t - span[0]) / (span[1] - span[0]);
+  $("#tplBox").innerHTML = `
+    <div class="ptitle"><div><h1>${esc(T.name)}</h1><div class="muted">${ms.length} ta moment · ${miss ? `<span style="color:var(--warn)">${miss} ta moment yetishmaydi</span>` : "hammasi to'ldi"}</div></div>
+      <button class="btn primary" id="tplGo" ${miss || !T.song ? "disabled" : ""}>Video yaratish</button></div>
+    <div class="sec"><h3>Qo'shiq</h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <select id="tplSong"><option value="">— tanlang —</option>${OPT.music.map(n => `<option ${n===T.song?"selected":""}>${esc(n)}</option>`).join("")}</select>
+        <label class="btn">Qo'shiq qo'shish<input type="file" id="tplSongFile" accept="audio/*" hidden></label>
+        ${T.song ? `<button class="btn" id="tplPlay">▶ Tinglash</button>` : `<span class="muted">Qo'shiqsiz video qilib bo'lmaydi</span>`}
+      </div>
+      ${T.song ? `<div class="timeline" id="tl">${T.beats.map((b,i) => `<i style="left:${pos(b)}%" class="${i===TM?"cur":""}" title="${i+1}: ${b.toFixed(2)} s"></i>`).join("")}<div class="ph" id="ph" style="left:0"></div></div>
+      <audio id="tplAudio" src="/media/music/${encodeURIComponent(T.song)}"></audio>
+      <div class="cols" style="grid-template-columns:1fr 1fr">
+        ${range("tplStart","Boshlanishi",0,Math.max(1,Math.floor(len-5)),0.5,v=>mmss(v))}
+        ${range("tplPace","Killar orasidagi o'rtacha vaqt",0.3,4,0.05,v=>(+v).toFixed(2)+" s")}
+      </div>
+      <details style="margin-top:8px"><summary class="muted" style="cursor:pointer">Vaqtlarni qo'lda tuzatish (soniyalarda, vergul bilan)</summary>
+        <textarea id="tplBeats" style="width:100%;height:70px;margin-top:8px;background:var(--panel2);color:inherit;border:1px solid var(--line);border-radius:10px;padding:8px">${T.beats.map(b => b.toFixed(2)).join(", ")}</textarea>
+        <button class="btn" id="tplBeatsSave">Saqlash</button> <button class="btn" id="tplBeatsAuto">Avtomatik qaytarish</button></details>` : ""}
+    </div>
+    <div class="sec"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">Momentlar</h3>
+      <button class="btn" id="tplAuto">Avtomatik tanlash</button></div>
+      <div class="mnav">${ms.map((x,i) => `<button data-m="${i}" class="t${x.pick ? x.pick.tier : 0} ${i===TM?"on":""}">${i+1}</button>`).join("")}</div>
+      <h3>Moment ${TM+1} / ${ms.length}${T.beats ? ` <span class="muted" style="font-weight:400">· ${T.beats[TM].toFixed(2)} s</span>` : ""}</h3>
+      <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px">
+        <div>${tierChip(3)} <span class="muted">${esc(m.rules.best)}</span></div>
+        <div>${tierChip(2)} <span class="muted">${esc(m.rules.good)}</span></div>
+        <div>${tierChip(1)} <span class="muted">${esc(m.rules.ok)}</span></div></div>
+      <div class="lbl">Shu momentga mos killar (${m.candidates.length})</div>
+      ${m.candidates.length ? m.candidates.map(k => killRow(k, m.pick && m.pick.key === k.key)).join("") : `<div class="empty">Mos kill yo'q. Ko'proq demo yuklang.</div>`}
+    </div>`;
+  $$(".mnav button").forEach(b => b.onclick = () => { TM = +b.dataset.m; drawTpl(); });
+  $$(".krow").forEach(r => r.onclick = () => tplPost({pick:{moment:TM, key:r.dataset.k}}));
+  $("#tplAuto").onclick = () => tplPost({reset_picks:true});
+  $("#tplSong").onchange = e => tplPost({song:e.target.value});
+  $("#tplSongFile").onchange = e => upload(e.target.files[0], "music").then(n => tplPost({song:n}));
+  $("#tplGo").onclick = async () => {
+    $("#tplGo").disabled = true;
+    try { const job = await api("/api/job", {mode:"template", template:T.id, title:T.name, settings:S});
+      JOBS.unshift({id:job.id, title:T.name}); location.hash = "#/clips"; }
+    catch(e){ alert(e.message); $("#tplGo").disabled = false; }
+  };
+  if (!T.song) return;
+  FMT.tplStart = v => mmss(v); FMT.tplPace = v => (+v).toFixed(2) + " s";
+  $("#tplStart").value = T.start; $("#tplStartV").textContent = mmss(T.start);
+  $("#tplPace").value = T.pace; $("#tplPaceV").textContent = (+T.pace).toFixed(2) + " s";
+  $("#tplStart").oninput = e => $("#tplStartV").textContent = mmss(e.target.value);
+  $("#tplPace").oninput = e => $("#tplPaceV").textContent = (+e.target.value).toFixed(2) + " s";
+  $("#tplStart").onchange = e => tplPost({start:+e.target.value});
+  $("#tplPace").onchange = e => tplPost({pace:+e.target.value});
+  $("#tplBeatsSave").onclick = () => tplPost({beats:$("#tplBeats").value.split(/[ ,;]+/).filter(Boolean).map(Number)}).catch(e => alert(e.message));
+  $("#tplBeatsAuto").onclick = () => tplPost({auto_beats:true});
+  const au = $("#tplAudio");
+  $("#tplPlay").onclick = () => { if (au.paused){ au.currentTime = span[0]; au.play(); $("#tplPlay").textContent = "■ To'xtatish"; tick(); } else { au.pause(); $("#tplPlay").textContent = "▶ Tinglash"; } };
+  const tick = () => { if (au.paused || !$("#ph")) return;
+    $("#ph").style.left = pos(au.currentTime) + "%";
+    const i = T.beats.findIndex(b => Math.abs(b - au.currentTime) < 0.06);
+    $$("#tl i").forEach((e,j) => e.classList.toggle("cur", j === i));
+    if (au.currentTime > span[1]) { au.pause(); $("#tplPlay").textContent = "▶ Tinglash"; }
+    requestAnimationFrame(tick); };
+}
+function killRow(k, on){
+  const d = new Date(k.when * 1000).toLocaleDateString(LOC());
+  return `<div class="krow ${on?"on":""}" data-k="${esc(k.key)}">${tierChip(k.tier)}
+    <span><b>${esc(k.weapon)}</b>${k.headshot?'<span class="tag">HS</span>':""}${k.one_tap?'<span class="tag">1 o\'q</span>':""}${k.noscope?'<span class="tag">noscope</span>':""}${k.wallbang?'<span class="tag">devor</span>':""}
+      <span class="muted"> → ${esc(k.victim)}</span></span>
+    <span class="muted" style="font-size:12px;text-align:right">${esc(k.map)} ${esc(k.score)} · R${k.round} · ${d}${on?" · ✓ tanlangan":""}</span></div>`;
+}
 
 /* ------------------------------------------------------------------ settings page */
 function drawSettings(){

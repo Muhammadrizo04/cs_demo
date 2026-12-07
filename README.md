@@ -28,6 +28,11 @@ osmon/smoke rangi, x-ray, skinlar va h.k. Hammasi o'z kompyuteringizda, brauzerd
 - **Kliplar** sahifasi: tayyor videolar, rasmchalar, teglar bo'yicha filtr.
 - **Navbat (batch)**: bir yo'la ko'p demodan video qilish (`studio\batch.py --watch`), progress sahifada.
 - **Faceit**: match tarixini sinxronlash (Faceit API kaliti bilan).
+- **Super montaj**: 14 ta shablon (qo'shiq + momentlar). Har bir momentning qoidasi bor (masalan "AWP yoki
+  SSG headshot"), barcha matchlaringizdan mos kill topilib, "eng yaxshi / yaxshi / maqbul" deb baholanadi va
+  kill aynan qo'shiqning urg'usiga tushadigan qilib qirqiladi. Qo'shiqni `music\` ga shablon nomi bilan qo'ying
+  (masalan `Billie Jean.mp3`); ritm qo'shiqdan avtomatik topiladi, qo'lda ham tuzatsa bo'ladi.
+  Shablonlar: `templates\templates.json`, qoidalar: `studio\montage.py` (`RULES`).
 - **Til: o'zbekcha yoki ruscha.** Chap pastdagi `UZ | RU` tugmasi (yoki Sozlamalar → Til). Sahifa ham,
   video ichidagi sarlavhalar ham tanlangan tilda bo'ladi. Ace hamma tilda shunchaki **ACE** deb yoziladi.
 - **Telegram'ga avtomatik yuborish**: tayyor videolar o'z akkauntingiz orqali guruhingizga to'liq sifatda

@@ -1,0 +1,551 @@
+"""Super montaj: template montages built from kills collected across all your matches.
+
+A template (templates/templates.json) is a song plus a list of moments. Every moment has a rule
+preset (RULES below) that rates a kill as best / good / ok. The kills are cut so that each kill
+lands exactly on its moment in the song; the moments are found on the song's beats (find_beats),
+and can be moved by hand on the page.
+"""
+import json
+import re
+import subprocess
+import threading
+import time
+from pathlib import Path
+
+import core
+
+TEMPLATES_FILE = core.ROOT / "templates" / "templates.json"
+TDIR = core.CACHE / "templates"          # per-template user choices (song, start, pace, beats)
+TDIR.mkdir(parents=True, exist_ok=True)
+TICK = core.TICK
+
+# ----------------------------------------------------------------------------- kill rules
+GROUPS = {
+    "pistol": {"cz75a", "deagle", "elite", "fiveseven", "glock", "hkp2000", "p250", "revolver", "tec9", "usp_silencer"},
+    "rifle": {"ak47", "aug", "famas", "galilar", "m4a1", "m4a1_silencer", "sg556"},
+    "m4": {"m4a1", "m4a1_silencer"},
+    "usp": {"usp_silencer", "hkp2000"},
+}
+NAMES = {"awp": "AWP", "ssg08": "SSG 08", "deagle": "Deagle", "revolver": "R8", "pistol": "Pistolet",
+         "ak47": "AK-47", "m4": "M4A4 / M4A1-S", "rifle": "Avtomat", "usp": "USP-S / P2000", "glock": "Glock",
+         "hkp2000": "P2000", "g3sg1": "G3SG1", "scar20": "SCAR-20"}
+
+
+def C(w, hs=False, tap=False):
+    return {"w": w, "hs": hs, "tap": tap}
+
+
+# preset -> tier -> list of conditions (any one is enough)
+RULES = {
+    "sniper": {"best": [C("awp"), C("ssg08", hs=True)], "good": [C("ssg08", tap=True)], "ok": [C("ssg08")]},
+    "scout": {"best": [C("ssg08"), C("awp", hs=True)], "good": [C("awp")], "ok": [C("g3sg1", hs=True), C("scar20", hs=True)]},
+    "deagle": {"best": [C("deagle"), C("revolver", tap=True)], "good": [C("revolver")],
+               "ok": [C("pistol", hs=True), C("pistol", tap=True)]},
+    "deagle_hs": {"best": [C("deagle", hs=True), C("revolver", hs=True, tap=True)], "good": [C("revolver", hs=True)],
+                  "ok": [C("pistol", hs=True, tap=True)]},
+    "ak": {"best": [C("ak47")], "good": [C("m4")], "ok": [C("rifle")]},
+    "m4": {"best": [C("m4")], "good": [C("ak47")], "ok": [C("rifle")]},
+    "rifle_hs": {"best": [C("rifle", hs=True)], "good": [C("ak47"), C("m4")], "ok": [C("rifle")]},
+    "pistol_tap": {"best": [C("pistol", hs=True, tap=True)], "good": [C("pistol", hs=True), C("pistol", tap=True)],
+                   "ok": [C("pistol")]},
+    "usp": {"best": [C("usp", hs=True)], "good": [C("hkp2000"), C("glock", hs=True)], "ok": [C("pistol")]},
+}
+TIERS = ("best", "good", "ok")
+TIER_N = {"best": 3, "good": 2, "ok": 1}
+
+
+def cond_ok(k, c):
+    w = k["weapon"]
+    if c["w"] in GROUPS:
+        if w not in GROUPS[c["w"]]:
+            return False
+    elif w != c["w"]:
+        return False
+    if c["hs"] and not k.get("headshot"):
+        return False
+    if c["tap"] and not k.get("one_tap"):
+        return False
+    return True
+
+
+def tier(k, preset):
+    for t in TIERS:
+        if any(cond_ok(k, c) for c in RULES[preset][t]):
+            return TIER_N[t]
+    return 0
+
+
+def rule_text(preset):
+    def one(c):
+        return NAMES.get(c["w"], c["w"]) + (" · HS" if c["hs"] else "") + (" · 1 o'q" if c["tap"] else "")
+    return {t: " / ".join(one(c) for c in RULES[preset][t]) for t in TIERS}
+
+
+# ----------------------------------------------------------------------------- templates
+def templates():
+    data = json.loads(TEMPLATES_FILE.read_text(encoding="utf-8"))["templates"]
+    for t in data:
+        t["moments"] = spread(t["slots"])
+    return data
+
+
+def spread(slots):
+    """[[preset, n], ...] -> one preset per moment, each preset spread evenly over the whole song."""
+    total = sum(n for _, n in slots)
+    marks = []
+    for p, n in slots:
+        marks += [((i + 0.5) / n, p) for i in range(n)]
+    marks.sort(key=lambda x: x[0])
+    return [p for _, p in marks][:total]
+
+
+def user_cfg(tid):
+    f = TDIR / f"{tid}.json"
+    return json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+
+
+def save_user_cfg(tid, cfg):
+    (TDIR / f"{tid}.json").write_text(json.dumps(cfg, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def norm(s):
+    return re.sub(r"[^a-z0-9]", "", s.lower())
+
+
+def song_for(t):
+    cfg = user_cfg(t["id"])
+    if cfg.get("song") and (core.MUSIC_DIR / cfg["song"]).exists():
+        return core.MUSIC_DIR / cfg["song"]
+    want = norm(t["name"])
+    for f in sorted(core.MUSIC_DIR.iterdir()):
+        if f.suffix.lower() in (".mp3", ".wav", ".ogg", ".m4a", ".flac") and want and want in norm(f.stem):
+            return f
+    return None
+
+
+# ----------------------------------------------------------------------------- kill pool
+EXTRA = {"busy": None, "done": 0, "total": 0}
+EXTRA_LOCK = threading.Lock()
+
+
+def _faceit_dates():
+    f = core.CACHE / "faceit_matches.json"
+    if not f.exists():
+        return {}
+    return {m["match_id"]: m.get("started_at") for m in json.loads(f.read_text(encoding="utf-8"))}
+
+
+def _analyses():
+    out = []
+    for d in core.list_demos():
+        if not d.get("analyzed") or d.get("error"):
+            continue
+        c = core.cache_file(d["path"])
+        if c.exists():
+            out.append((d, c))
+    return out
+
+
+def _extra_file(a, sid):
+    return core.CACHE / f"{Path(core.demo_key(a['demo'])).stem}.shots_{sid}.json"
+
+
+def compute_extra(a, sid):
+    """One-tap flag and positions for every kill of this player (parsed once per demo, kept on disk)."""
+    f = _extra_file(a, sid)
+    if f.exists():
+        return json.loads(f.read_text(encoding="utf-8"))
+    from demoparser2 import DemoParser
+    p = DemoParser(str(a["demo"]))
+    fires = p.parse_event("weapon_fire")
+    fires = fires[fires["user_steamid"].astype(str) == sid]["tick"].astype(int).tolist()
+    hurt = p.parse_event("player_hurt")
+    hurt = hurt[hurt["attacker_steamid"].astype(str) == sid]
+    hurt_rows = [(int(r["tick"]), str(r["user_steamid"])) for r in hurt[["tick", "user_steamid"]].to_dict("records")]
+    try:
+        pos = p.parse_event("player_death", player=["X", "Y"])
+        pos = {int(r["tick"]): r for r in pos.to_dict("records")}
+    except Exception:  # noqa: BLE001
+        pos = {}
+    rounds = sorted(a["rounds"], key=lambda r: r["freeze_end"])
+    out = {}
+    for k in a["kills"]:
+        if k["attacker_steamid"] != sid:
+            continue
+        t = k["tick"]
+        rstart = next((r["freeze_end"] - 20 * TICK for r in reversed(rounds) if r["freeze_end"] - 20 * TICK <= t), 0)
+        hits = sum(1 for ht, v in hurt_rows if v == k["victim_steamid"] and rstart <= ht <= t)
+        shots = sum(1 for ft in fires if t - TICK <= ft <= t)
+        r = pos.get(t) or {}
+        out[str(k["id"])] = {"one_tap": hits <= 1 and shots <= 1, "hits": hits, "shots": shots,
+                             "ax": r.get("attacker_X"), "ay": r.get("attacker_Y"),
+                             "vx": r.get("user_X"), "vy": r.get("user_Y")}
+    f.write_text(json.dumps(out), encoding="utf-8")
+    return out
+
+
+def ensure_extras_bg():
+    """Parse the missing one-tap data in the background (a few seconds per demo)."""
+    if EXTRA["busy"] is not None:
+        return
+
+    def work():
+        sid = core.load_settings()["my_steamid"]
+        todo = []
+        for d, c in _analyses():
+            a = json.loads(c.read_text(encoding="utf-8"))
+            if not _extra_file(a, sid).exists() and Path(a["demo"]).exists():
+                todo.append(a)
+        EXTRA.update(total=len(todo), done=0)
+        for a in todo:
+            EXTRA["busy"] = Path(a["demo"]).name
+            try:
+                compute_extra(a, sid)
+            except Exception:  # noqa: BLE001 - a broken demo: no one-tap data for it
+                _extra_file(a, sid).write_text("{}", encoding="utf-8")
+            EXTRA["done"] += 1
+        EXTRA["busy"] = None
+
+    with EXTRA_LOCK:
+        if EXTRA["busy"] is None:
+            EXTRA["busy"] = "..."
+            threading.Thread(target=work, daemon=True).start()
+
+
+def kill_pool():
+    sid = core.load_settings()["my_steamid"]
+    dates = _faceit_dates()
+    pool = []
+    for d, c in _analyses():
+        a = json.loads(c.read_text(encoding="utf-8"))
+        if not Path(a["demo"]).exists():
+            continue
+        ef = _extra_file(a, sid)
+        extra = json.loads(ef.read_text(encoding="utf-8")) if ef.exists() else {}
+        when = dates.get(d.get("faceit_id")) or a.get("date") or d["mtime"]
+        mp = (a.get("map") or "").replace("de_", "").title()
+        score = f"{a['summary'].get('score_me')}:{a['summary'].get('score_op')}"
+        for k in a["kills"]:
+            if k["attacker_steamid"] != sid or k.get("teamkill"):
+                continue
+            x = extra.get(str(k["id"]), {})
+            pool.append({"key": f"{Path(core.demo_key(a['demo'])).stem}:{k['id']}", "demo": a["demo"],
+                         "map": mp, "score": score, "when": when, "round": k["round"], "tick": k["tick"],
+                         "time": k.get("time"), "weapon": k["weapon"], "headshot": k["headshot"],
+                         "wallbang": k.get("wallbang"), "noscope": k.get("noscope"), "smoke": k.get("smoke"),
+                         "one_tap": x.get("one_tap"), "victim": k["victim"], "kill_id": k["id"]})
+    pool.sort(key=lambda k: -k["when"])
+    return pool
+
+
+def auto_pick(t, pool, keep=None):
+    """Fill every moment with the best unused kill. Scarce moments are filled first.
+    keep: {moment index: kill key} chosen by hand, kept as they are."""
+    keep = {int(i): v for i, v in (keep or {}).items()}
+    by_key = {k["key"]: k for k in pool}
+    used = {v for v in keep.values() if v in by_key}
+    picks = {i: v for i, v in keep.items() if v in by_key}
+    cand = {i: sorted((k for k in pool if tier(k, p) > 0), key=lambda k: (-tier(k, p), -k["when"]))
+            for i, p in enumerate(t["moments"])}
+    order = sorted((i for i in range(len(t["moments"])) if i not in picks),
+                   key=lambda i: (max([tier(k, t["moments"][i]) for k in cand[i]] or [0]), len(cand[i])))
+    per_demo = {}
+    for v in picks.values():
+        per_demo[by_key[v]["demo"]] = per_demo.get(by_key[v]["demo"], 0) + 1
+    p_of = t["moments"]
+    for i in order:
+        free = [k for k in cand[i] if k["key"] not in used]
+        if not free:
+            continue
+        # best tier first; among equals, spread over many matches (like a real montage), newest first
+        k = min(free, key=lambda k: (-tier(k, p_of[i]), per_demo.get(k["demo"], 0), -k["when"]))
+        picks[i] = k["key"]
+        used.add(k["key"])
+        per_demo[k["demo"]] = per_demo.get(k["demo"], 0) + 1
+    return picks
+
+
+def summary(t, pool):
+    picks = auto_pick(t, pool, user_cfg(t["id"]).get("picks"))
+    by_key = {k["key"]: k for k in pool}
+    tiers = [tier(by_key[picks[i]], p) if i in picks else 0 for i, p in enumerate(t["moments"])]
+    song = song_for(t)
+    return {"id": t["id"], "name": t["name"], "moments": len(t["moments"]), "missing": tiers.count(0),
+            "best": tiers.count(3), "good": tiers.count(2), "ok": tiers.count(1),
+            "song": song.name if song else None,
+            "matches": len({by_key[v]["demo"] for v in picks.values()}),
+            "presets": sorted({p for p in t["moments"]})}
+
+
+def detail(tid):
+    t = next(x for x in templates() if x["id"] == tid)
+    pool = kill_pool()
+    cfg = user_cfg(tid)
+    picks = auto_pick(t, pool, cfg.get("picks"))
+    by_key = {k["key"]: k for k in pool}
+    moments = []
+    for i, p in enumerate(t["moments"]):
+        cands = sorted((dict(k, tier=tier(k, p)) for k in pool if tier(k, p) > 0),
+                       key=lambda k: (-k["tier"], -k["when"]))
+        cur = by_key.get(picks.get(i))
+        moments.append({"preset": p, "rules": rule_text(p), "pick": dict(cur, tier=tier(cur, p)) if cur else None,
+                        "manual": str(i) in (cfg.get("picks") or {}),
+                        "candidates": cands[:60]})
+    song = song_for(t)
+    beats = get_beats(t) if song else None
+    return {"id": tid, "name": t["name"], "pace": cfg.get("pace", t["pace"]), "start": cfg.get("start", 0.0),
+            "song": song.name if song else None, "beats": beats, "moments": moments,
+            "song_len": core.probe_duration(song) if song else 0}
+
+
+# ----------------------------------------------------------------------------- beats
+def _pcm(song, sr=22050):
+    import numpy as np
+    out = subprocess.run([core.ffmpeg_bin(), "-v", "error", "-i", str(song), "-ac", "1", "-ar", str(sr),
+                          "-f", "f32le", "-"], capture_output=True, check=True, creationflags=0x08000000)
+    return np.frombuffer(out.stdout, dtype=np.float32), sr
+
+
+def onset_envelope(song):
+    """Spectral flux, one value per 256 samples (~11.6 ms). Cached per song file."""
+    import numpy as np
+    f = TDIR / f"onset_{norm(song.stem)}_{int(song.stat().st_mtime)}.npy"
+    if f.exists():
+        return np.load(f), 22050 / 256
+    x, sr = _pcm(song)
+    n, hop = 1024, 256
+    frames = 1 + (len(x) - n) // hop
+    idx = np.arange(n)[None, :] + hop * np.arange(frames)[:, None]
+    win = np.hanning(n).astype(np.float32)
+    env = np.empty(frames, dtype=np.float32)
+    prev = None
+    for s in range(0, frames, 4096):  # in blocks, to keep memory small
+        spec = np.log1p(10 * np.abs(np.fft.rfft(x[idx[s:s + 4096]] * win, axis=1)))
+        d = np.diff(spec, axis=0, prepend=spec[:1] if prev is None else prev[None, :])
+        env[s:s + len(spec)] = np.maximum(d, 0).sum(axis=1)
+        prev = spec[-1]
+    env = np.convolve(env, np.ones(3) / 3, mode="same")
+    env = (env - env.mean()) / (env.std() + 1e-9)
+    np.save(f, env)
+    return env, sr / hop
+
+
+def find_beats(song, n, start=0.0, pace=1.0):
+    """n kill moments on the song's strongest hits, about `pace` seconds apart, from `start` on."""
+    import numpy as np
+    env, rate = onset_envelope(song)
+    peaks = np.where((env[1:-1] > env[:-2]) & (env[1:-1] >= env[2:]) & (env[1:-1] > 0.5))[0] + 1
+    times, strength = peaks / rate, env[peaks]
+    out, prev = [], None
+    for i in range(n):
+        lo, hi = (start + 0.3, start + 0.3 + 1.6 * pace) if prev is None else (prev + 0.6 * pace, prev + 1.6 * pace)
+        m = (times >= lo) & (times <= hi)
+        if m.any():
+            # strongest hit, slightly favouring the one nearest the expected spot
+            want = start + 0.3 + pace * 0.5 if prev is None else prev + pace
+            score = strength[m] - 0.6 * np.abs(times[m] - want) / pace
+            t = float(times[m][int(np.argmax(score))])
+        else:
+            t = (prev if prev is not None else start) + pace
+        out.append(round(t, 3))
+        prev = t
+    return out
+
+
+def get_beats(t):
+    cfg = user_cfg(t["id"])
+    song = song_for(t)
+    n = len(t["moments"])
+    key = f"{song.name}|{int(song.stat().st_mtime)}|{cfg.get('start', 0.0)}|{cfg.get('pace', t['pace'])}|{n}"
+    if cfg.get("beats") and len(cfg["beats"]) == n and (cfg.get("beats_key") == key or cfg.get("beats_manual")):
+        return cfg["beats"]
+    beats = find_beats(song, n, float(cfg.get("start", 0.0)), float(cfg.get("pace", t["pace"])))
+    cfg.update(beats=beats, beats_key=key, beats_manual=False)
+    save_user_cfg(t["id"], cfg)
+    return beats
+
+
+# ----------------------------------------------------------------------------- video
+LEAD_MAX, LEAD_FIRST, TAIL_LAST = 1.6, 1.8, 2.4
+SHOT_EARLY = 0.1  # the shot shows on screen ~0.1 s before the kill tick: put the shot on the beat
+
+
+def layout(beats, fps):
+    """Cut points so that kill i lands on beats[i]. Returns music start and per clip (dur, kill offset) in frames."""
+    cuts = [max(0.0, beats[0] - LEAD_FIRST)]
+    for i in range(1, len(beats)):
+        cuts.append(beats[i] - min(LEAD_MAX, 0.55 * (beats[i] - beats[i - 1])))
+    cuts.append(beats[-1] + TAIL_LAST)
+    fr = [round(c * fps) for c in cuts]
+    clips = []
+    for i in range(len(beats)):
+        clips.append({"frames": fr[i + 1] - fr[i], "kill": round(beats[i] * fps) - fr[i]})
+    return cuts[0], clips
+
+
+def run(job, req, log, st):
+    """req: {"template": id, "settings": {...}}; picks and beats come from the saved template choices."""
+    t = next(x for x in templates() if x["id"] == req["template"])
+    song = song_for(t)
+    if not song:
+        raise RuntimeError(f"Qo'shiq topilmadi: music\\ papkasiga \"{t['name']}\" nomli qo'shiq qo'ying")
+    pool = kill_pool()
+    by_key = {k["key"]: k for k in pool}
+    picks = auto_pick(t, pool, user_cfg(t["id"]).get("picks"))
+    missing = [i + 1 for i in range(len(t["moments"])) if i not in picks]
+    if missing:
+        raise RuntimeError(f"{len(missing)} ta momentga mos kill yo'q: {', '.join(map(str, missing))}")
+    beats = get_beats(t)
+    fps = int(st["fps"])
+    m0, clips = layout(beats, fps)
+    me = st["my_steamid"]
+    log(f"{t['name']}: {len(clips)} ta moment, {len({by_key[picks[i]]['demo'] for i in picks})} ta matchdan.")
+
+    # 1) record (or reuse cached recordings of) every kill, one CS2 run per match
+    segs_by_demo = {}
+    for i, c in enumerate(clips):
+        k = by_key[picks[i]]
+        pre, post = c["kill"] / fps, (c["frames"] - c["kill"]) / fps
+        s = {"steamid": me, "start": k["tick"] - int((pre + SHOT_EARLY + 0.4) * TICK), "end": k["tick"] + int((post + 0.4) * TICK),
+             "kills": [k["tick"]], "kill_ids": [k["kill_id"]], "card": None, "round": k["round"], "moment": i,
+             "ktick": k["tick"], "pre": pre}
+        segs_by_demo.setdefault(k["demo"], []).append(s)
+    job_dir = core.REC_DIR / job["id"]
+    job_dir.mkdir(parents=True, exist_ok=True)
+    done = 0
+    for n, (demo, segs) in enumerate(segs_by_demo.items(), 1):
+        segs.sort(key=lambda s: s["start"])
+        for j, s in enumerate(segs):
+            s["id"] = f"m{s['moment'] + 1:02d}"
+            s["account_id"] = int(me) - core.STEAM64_BASE
+        core.spec_slots(Path(demo), segs)
+        log(f"Match {n}/{len(segs_by_demo)}: {Path(demo).name}, {len(segs)} ta kill.")
+        (job_dir / f"d{n}").mkdir(exist_ok=True)
+        core.record(Path(demo), segs, st, job_dir / f"d{n}", log)
+        done += len(segs)
+        job["progress"] = 5 + int(60 * done / len(clips))
+    segs = {s["moment"]: s for ss in segs_by_demo.values() for s in ss}
+
+    # 2) cut every clip to its exact length, kill on the beat
+    parts = []
+    for i, c in enumerate(clips):
+        s = segs[i]
+        base = s.get("offset") or 0.0
+        ss = base + (s["ktick"] - s["start"]) / TICK - SHOT_EARLY - c["kill"] / fps
+        out = job_dir / f"clip_{i + 1:02d}.mp4"
+        cut_clip(s, ss, c["frames"], fps, st, out, slow=(i == len(clips) - 1), kill_at=c["kill"] / fps)
+        parts.append(out)
+        job["progress"] = 65 + int(30 * (i + 1) / len(clips))
+    # 3) join and lay the song under it
+    name = core.safe_name(req.get("title") or t["name"])
+    final = core.OUT_DIR / f"{name}_{job['id']}.mp4"
+    join_with_song(parts, song, m0, st, final, job_dir)
+    meta = {"title": req.get("title") or t["name"], "mode": "template", "tags": ["Super montaj", t["name"]],
+            "map": "", "score": "", "created": time.time(), "duration": round(core.probe_duration(final), 1),
+            "template": t["id"], "kills": [picks[i] for i in sorted(picks)]}
+    final.with_suffix(".json").write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
+    job.update(output=final.name, progress=100, state="done")
+    log(f"Tayyor: output\\{final.name}")
+
+
+def cut_clip(s, ss, frames, fps, st, out, slow=False, kill_at=0.0):
+    """One moment: `frames` frames from `ss` seconds into the recording, game sound quieter.
+    The last moment plays its kill in slow motion (it has no next beat to wait for)."""
+    ff = core.ffmpeg_bin()
+    w, h = core.RESOLUTIONS[st["resolution"]]
+    dur = frames / fps
+    vertical = st["orientation"] == "vertical"
+    scale = f"scale=-2:1920,crop=1080:1920" if vertical else f"scale={w}:{h}:flags=lanczos"
+    gv = float(st.get("template_game_volume", 0.55))
+    inputs = ["-ss", f"{max(0.0, ss):.3f}", "-i", s["video"]]
+    inputs += ["-ss", f"{max(0.0, ss):.3f}", "-i", s["audio"]] if s.get("audio") else \
+        ["-f", "lavfi", "-t", f"{dur + 2:.3f}", "-i", "anullsrc=r=48000:cl=stereo"]
+    if slow:
+        a, b = max(0.0, kill_at - 0.3), min(dur, kill_at + 0.6)
+        v = (f"[0:v]split=3[x0][x1][x2];[x0]trim=0:{a:.3f},setpts=PTS-STARTPTS[v0];"
+             f"[x1]trim={a:.3f}:{b:.3f},setpts=2*(PTS-STARTPTS)[v1];[x2]trim={b:.3f}:{dur:.3f},setpts=PTS-STARTPTS[v2];"
+             f"[v0][v1][v2]concat=n=3:v=1:a=0,{scale},fps={fps},setsar=1")
+        au = (f"[1:a]aresample=48000,asplit=3[y0][y1][y2];[y0]atrim=0:{a:.3f},asetpts=PTS-STARTPTS[a0];"
+              f"[y1]atrim={a:.3f}:{b:.3f},asetpts=PTS-STARTPTS,atempo=0.5[a1];[y2]atrim={b:.3f}:{dur:.3f},asetpts=PTS-STARTPTS[a2];"
+              f"[a0][a1][a2]concat=n=3:v=0:a=1,volume={gv:.2f}")
+        frames += round((b - a) * fps)
+        dur = frames / fps
+    else:
+        v = f"[0:v]{scale},fps={fps},setsar=1"
+        au = f"[1:a]aresample=48000,volume={gv:.2f}"
+    fc = [v + "[vb]", au + f",apad,atrim=0:{dur:.4f}[aout]"]
+    last = "vb"
+    if st.get("watermark"):
+        wm = core.make_watermark(st, out.parent / "watermark.png", scale=(1.0 if vertical else h / 1080))
+        if wm:
+            inputs += ["-i", str(wm)]
+            fc.append(f"[2:v]format=rgba,colorchannelmixer=aa=0.85[wm];[vb][wm]overlay=x=W-w-{int(30 * h / 1080)}:y={int(30 * h / 1080)}[vw]")
+            last = "vw"
+    fc.append(f"[{last}]format=yuv420p[vout]")
+    bitrate = {"720p": 10, "1080p": 20, "1440p": 34}[st["resolution"]]
+    subprocess.run([ff, "-y", "-hide_banner", "-loglevel", "error", *inputs, "-filter_complex", ";".join(fc),
+                    "-map", "[vout]", "-map", "[aout]", "-frames:v", str(frames),
+                    "-c:v", "h264_nvenc", "-preset", "p6", "-rc", "vbr", "-b:v", f"{bitrate}M",
+                    "-maxrate", f"{bitrate * 3 // 2}M", "-bufsize", f"{bitrate * 2}M", "-r", str(fps),
+                    "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2", str(out)],
+                   check=True, creationflags=0x08000000)
+
+
+def join_with_song(parts, song, m0, st, final, job_dir):
+    ff = core.ffmpeg_bin()
+    lst = job_dir / "parts.txt"
+    lst.write_text("".join(f"file '{Path(p).as_posix()}'\n" for p in parts), encoding="utf-8")
+    joined = job_dir / "joined.mp4"
+    subprocess.run([ff, "-y", "-hide_banner", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(lst),
+                    "-c", "copy", str(joined)], check=True, creationflags=0x08000000)
+    dur = core.probe_duration(joined)
+    mv = float(st.get("template_music_volume", 1.0))
+    fc = (f"[1:a]atrim=start={m0:.3f},asetpts=PTS-STARTPTS,aresample=48000,volume={mv:.2f},"
+          f"afade=t=out:st={max(0.0, dur - 1.5):.2f}:d=1.5[m];[0:a][m]amix=inputs=2:duration=first:normalize=0[a]")
+    subprocess.run([ff, "-y", "-hide_banner", "-loglevel", "error", "-i", str(joined), "-i", str(song),
+                    "-filter_complex", fc, "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
+                    "-movflags", "+faststart", str(final)], check=True, creationflags=0x08000000)
+    joined.unlink(missing_ok=True)
+
+
+def update(tid, body):
+    """Changes from the page: song, start, pace, beats (by hand), picks (moment -> kill key)."""
+    t = next(x for x in templates() if x["id"] == tid)
+    cfg = user_cfg(tid)
+    if "song" in body:
+        cfg["song"] = body["song"] or None
+        cfg.pop("beats", None)
+    for k in ("start", "pace"):
+        if k in body:
+            cfg[k] = float(body[k])
+            cfg["beats_manual"] = False
+    if body.get("beats"):
+        b = sorted(float(x) for x in body["beats"])
+        if len(b) != len(t["moments"]):
+            raise RuntimeError(f"{len(t['moments'])} ta vaqt kerak, {len(b)} ta berildi")
+        cfg.update(beats=b, beats_manual=True)
+    if body.get("auto_beats"):
+        cfg["beats_manual"] = False
+        cfg.pop("beats", None)
+    if "pick" in body:  # {"moment": i, "key": kill key or null}
+        picks = cfg.get("picks") or {}
+        i = str(int(body["pick"]["moment"]))
+        key = body["pick"].get("key")
+        for m, v in list(picks.items()):  # one kill is used once
+            if v == key:
+                picks.pop(m)
+        if key:
+            picks[i] = key
+        else:
+            picks.pop(i, None)
+        cfg["picks"] = picks
+    if body.get("reset_picks"):
+        cfg["picks"] = {}
+    save_user_cfg(tid, cfg)
+    return detail(tid)
+
+
+def overview():
+    ensure_extras_bg()
+    pool = kill_pool()
+    return {"templates": [summary(t, pool) for t in templates()], "extra": dict(EXTRA), "kills": len(pool)}

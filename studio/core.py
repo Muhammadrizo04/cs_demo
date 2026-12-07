@@ -1542,6 +1542,10 @@ def run_job(job, req):
     try:
         st = load_settings()
         st.update(req.get("settings") or {})
+        if req.get("mode") == "template":  # Super montaj: kills from many matches on a song's beats
+            import montage
+            montage.run(job, req, log, st)
+            return
         a = analyze(req["demo"])
         demo = Path(a["demo"])
         segs = build_segments(a, req["mode"], req.get("items") or [], req.get("steamid"),
