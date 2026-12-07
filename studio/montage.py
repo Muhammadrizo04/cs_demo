@@ -575,8 +575,18 @@ def shot_tick(k):
     return k.get("fire") or k["tick"] - int(SHOT_EARLY * TICK)
 
 
+VIS_LEAD = 0.1  # measured: the recording shows a tick ~0.1 s earlier than (tick - start) / TICK says
+
+
 def freeze_tick(k):
-    return k.get("freeze") or shot_tick(k) - int((TEASE_GAP) * TICK)
+    """Teaser stop: scoped in, enemy in the scope, crosshair not on him yet, 0.16-0.38 s before the shot
+    (a freeze nearer to the shot catches the muzzle flash, a farther one is often before the scope-in)."""
+    f = shot_tick(k)
+    hi, lo = f - 10, f - 24
+    if k.get("qs"):
+        lo = max(lo, f - int(k["qs"] * TICK) + 8)  # the scope overlay is already up
+    z = k.get("freeze") or hi
+    return max(min(z, hi), min(lo, hi))
 
 
 def timeline_plan(tl, fps):
@@ -671,14 +681,14 @@ def _run(job, req, log, st):
         base = s.get("offset") or 0.0
         frames = tz["frames"] if isinstance(tz, dict) else tz
         play = tz["play"] if isinstance(tz, dict) else min(TEASE_PLAY, 0.6 * frames / fps)
-        ss = base + (s["freeze"] - s["start"]) / TICK - play
+        ss = base + (s["freeze"] - s["start"]) / TICK - VIS_LEAD - play
         out = job_dir / f"tease_{i + 1:02d}.mp4"
         cut_clip(s, ss, frames, fps, st, out, hold_from=play)
         parts.append(out)
     for i, c in enumerate(clips):
         s = segs[i]
         base = s.get("offset") or 0.0
-        ss = base + (s["shot"] - s["start"]) / TICK - c["kill"] / fps
+        ss = base + (s["shot"] - s["start"]) / TICK - VIS_LEAD - c["kill"] / fps
         out = job_dir / f"clip_{i + 1:02d}.mp4"
         cut_clip(s, ss, c["frames"], fps, st, out, slow=(i == len(clips) - 1), kill_at=c["kill"] / fps)
         parts.append(out)
@@ -712,7 +722,7 @@ def cut_clip(s, ss, frames, fps, st, out, slow=False, kill_at=0.0, hold_from=Non
              f"tpad=stop_mode=clone:stop_duration={dur - hold_from + 0.2:.3f},{scale},fps={fps},setsar=1")
         au = f"[1:a]aresample=48000,atrim=0:{hold_from:.3f},afade=t=out:st={max(0.0, hold_from - 0.08):.3f}:d=0.08,volume={gv:.2f}"
     elif slow:
-        a, b = max(0.0, kill_at - 0.3), min(dur, kill_at + 0.6)
+        a, b = kill_at, min(dur, kill_at + 0.9)  # the shot stays on its beat, then slows down
         v = (f"[0:v]split=3[x0][x1][x2];[x0]trim=0:{a:.3f},setpts=PTS-STARTPTS[v0];"
              f"[x1]trim={a:.3f}:{b:.3f},setpts=2*(PTS-STARTPTS)[v1];[x2]trim={b:.3f}:{dur:.3f},setpts=PTS-STARTPTS[v2];"
              f"[v0][v1][v2]concat=n=3:v=1:a=0,{scale},fps={fps},setsar=1")
