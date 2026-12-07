@@ -33,7 +33,7 @@ def log(msg):
 
 def procs(pattern):
     out = subprocess.run(["powershell", "-NoProfile", "-Command",
-                          "Get-CimInstance Win32_Process -Filter \"Name='python.exe'\" | "
+                          "Get-CimInstance Win32_Process -Filter \"Name like 'python%.exe'\" | "
                           f"Where-Object CommandLine -match '{pattern}' | ForEach-Object {{ $_.ProcessId }}"],
                          capture_output=True, text=True)
     return [int(x) for x in out.stdout.split() if x.strip().isdigit()]
@@ -98,6 +98,13 @@ def main():
                 time.sleep(10)
                 start_batch()
                 last_change = time.time()
+
+            if (ROOT / "telegram.json").exists() and not procs("telegram_bot.py"):
+                log("Telegram bot ishlamayapti - qayta ishga tushirildi")
+                subprocess.Popen([PY, str(ROOT / "studio" / "telegram_bot.py")], cwd=str(ROOT),
+                                 stdout=open(ROOT / "cache" / "telegram_bot.out", "a"),
+                                 stderr=open(ROOT / "cache" / "telegram_bot.err", "a"),
+                                 creationflags=0x08000000)
 
             if not server_ok():
                 log("Studio sahifasi javob bermadi - qayta ishga tushirildi")

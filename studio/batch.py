@@ -270,7 +270,7 @@ def render_match(c):
     ok = True
     if c["need_kills"]:
         ok &= run({"demo": a["demo"], "mode": "kills", "items": c["kills"], "steamid": me,
-                   "title": f"{mapname} - barcha killar ({len(c['kills'])})", "settings": {}, "effects": {},
+                   "title": f"{mapname} - {core.tr('all_kills')} ({len(c['kills'])})", "settings": {}, "effects": {},
                    "out_dir": str(folder / "kills")}, m, "kills") is not None
     for h in c["todo_hls"]:
         ok &= run({"demo": a["demo"], "mode": "highlights", "items": [h["id"]], "steamid": me,

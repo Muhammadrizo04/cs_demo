@@ -28,6 +28,10 @@ osmon/smoke rangi, x-ray, skinlar va h.k. Hammasi o'z kompyuteringizda, brauzerd
 - **Kliplar** sahifasi: tayyor videolar, rasmchalar, teglar bo'yicha filtr.
 - **Navbat (batch)**: bir yo'la ko'p demodan video qilish (`studio\batch.py --watch`), progress sahifada.
 - **Faceit**: match tarixini sinxronlash (Faceit API kaliti bilan).
+- **Til: o'zbekcha yoki ruscha.** Chap pastdagi `UZ | RU` tugmasi (yoki Sozlamalar → Til). Sahifa ham,
+  video ichidagi sarlavhalar ham tanlangan tilda bo'ladi. Ace hamma tilda shunchaki **ACE** deb yoziladi.
+- **Telegram'ga avtomatik yuborish**: tayyor videolar o'z akkauntingiz orqali guruhingizga to'liq sifatda
+  ketadi. Bot shart emas (pastdagi "Telegram'ga yuborish" bo'limi).
 - Eski oddiy CLI skriptlar ham bor: `find_highlights.py` → `make_hlae_cfg.py` → `render.py`.
 
 ---
@@ -153,6 +157,36 @@ python studio\batch.py --watch    # to'xtamay yangi demolarni ham oladi
 Natija: `videos\<sana xarita hisob>\kills\` va `\highlights\`. Progress Studio'dagi **Navbat** sahifasida.
 `studio\watchdog.py` batch va serverni qayta ishga tushirib turadi (`videos\STOP` fayli ikkalasini to'xtatadi).
 
+### Telegram'ga yuborish (botsiz, faqat api_id + api_hash)
+Tayyor bo'lgan har bir video (`output\`, `videos\...\kills|highlights`) avtomatik Telegram guruhingizga
+(yoki forum guruhdagi mavzuga, yoki Saved Messages'ga) yuboriladi. Video **o'z akkauntingiz** orqali,
+siqilmasdan (2 GB gacha) ketadi. Bot ham, BotFather ham kerak emas.
+
+1. Kutubxonani o'rnating:
+   ```powershell
+   pip install telethon cryptg
+   ```
+2. https://my.telegram.org ga telefon raqamingiz bilan kiring → **API development tools** → istalgan nom
+   bilan ilova yarating. **App api_id** va **App api_hash** ni ko'chirib oling.
+3. Videolar tushadigan guruh yarating (yoki borini oling). Mavzuli (forum) guruh bo'lsa, masalan "cs demo"
+   mavzusini oching.
+4. `Telegram_login.bat` ni ishga tushiring va savollarga javob bering: api_id, api_hash, telefon raqam,
+   Telegram ilovangizga kelgan kod (2FA paroli bo'lsa, u ham). Keyin ro'yxatdan guruhni raqami bilan,
+   forum bo'lsa mavzuni ham tanlaysiz. Guruhga sinov xabari keladi.
+5. `Studio.bat` endi yuboruvchini ham ishga tushiradi (`studio\telegram_bot.py`). Shundan keyin tayyor
+   bo'lgan har bir yangi video o'zi guruhga ketadi. Jurnal: `videos\telegram_log.txt`.
+
+Boshqa guruhni tanlash uchun: `Telegram_login.bat --group`. Hammasi `telegram.json` da saqlanadi:
+```json
+{"api_id": 1234567, "api_hash": "…", "target_chat": -1001234567890, "target_topic": 274}
+```
+`telegram.json` va `cache\tg_user.session` git'ga tushmaydi. **Ularni hech kimga bermang**: session fayli
+akkauntingizga kirish kaliti hisoblanadi. api_hash ham sir saqlanadi.
+
+*Ixtiyoriy, bot bilan:* `telegram.json` ga `"token"` (BotFather) va `"owner_id"` (sizning Telegram ID) qo'shsangiz,
+botga `/hammasi`, `/holat`, `/videolar`, `/yubor N` buyruqlarini yozish mumkin bo'ladi. Akkaunt ulanmagan bo'lsa,
+bot videoni o'zi yuboradi, lekin 50 MB chegarasi sababli siqib yuboradi.
+
 ### Oddiy CLI (eski yo'l)
 ```powershell
 python find_highlights.py DEMO.dem --player SizningNikingiz   # highlights.json
@@ -213,7 +247,7 @@ tools/hlae/ tools/DemoTools2/                      o'zingiz yuklab qo'yasiz
 - Bir raunddagi ustma-ust kliplar uchun CS2 bir necha marta ochilib-yopiladi (normal holat).
 - "Bo'sh joylarni kesish" (cut_gaps) yoqilganda video tezroq tuyulishi mumkin.
 - `watchdog.py` Windows Task Scheduler'ga qo'shilmagan: kompyuter qayta yoqilsa, qo'lda ishga tushiring.
-- Avtomatik testlar yo'q; sahifa faqat o'zbek tilida.
+- Avtomatik testlar yo'q. Sahifa o'zbek va rus tilida (ingliz tili yo'q).
 - CS2 yangilanishlari HLAE'ni buzishi mumkin — unda HLAE'ning yangi versiyasini o'rnating.
 
 ---
@@ -222,7 +256,7 @@ tools/hlae/ tools/DemoTools2/                      o'zingiz yuklab qo'yasiz
 
 **csdemo** finds your best moments (Ace/4K/3K/clutch) in a CS2 demo, records them in-game from your POV
 through **HLAE**, and renders finished highlight videos/montages with **ffmpeg** (NVIDIA NVENC), all from a
-local web UI ("Highlight Studio", `http://localhost:8765`, Uzbek UI). **Work in progress**; see the known
+local web UI ("Highlight Studio", `http://localhost:8765`, Uzbek or Russian UI: `UZ | RU` switch). **Work in progress**; see the known
 issues above (Windows + NVIDIA only, real-time recording, skins via the optional third-party DemoTools2 DLL (https://github.com/janglijoshi/DemoTools2),
 no automatic FACEIT demo download).
 
@@ -236,6 +270,10 @@ videos are built around this player's kills), `player_name`, `faceit_nick`, `bra
 Optional: `faceit_key.txt` with your FACEIT Data API key, your own music in `music\` and logo in `branding\`.
 Settings changed in the UI are saved to `studio_settings.json` (not committed). For AMD/Intel GPUs replace
 `h264_nvenc` with `h264_amf` / `h264_qsv` / `libx264` in `studio/core.py`, `render.py`, `make_hlae_cfg.py`.
+
+**Telegram (no bot needed):** `pip install telethon cryptg`, get api_id/api_hash at https://my.telegram.org,
+run `Telegram_login.bat`, log in and pick the group/topic; every finished video is then uploaded there in full
+quality from your own account. `telegram.json` and `cache\tg_user.session` are private and never committed.
 
 Run `Studio.bat`, pick a demo, choose highlights, press "Video yaratish". Don't touch the CS2 window while it records.
 

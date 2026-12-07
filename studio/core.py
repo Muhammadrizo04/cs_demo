@@ -72,7 +72,7 @@ DEFAULT_SETTINGS = {
     "music": "", "music_start": 0.0, "game_volume": 0.9, "music_volume": 0.38,
     "player_card": True, "watermark": True, "slowmo": False,
     "voice_mode": "pov", "rec_version": 2,
-    "enemy_pov": "off", "intro": False, "skins": False, "cut_gaps": True, "faceit_nick": CFG["faceit_nick"] or CFG["player_name"],
+    "enemy_pov": "off", "intro": False, "lang": "uz", "skins": False, "cut_gaps": True, "faceit_nick": CFG["faceit_nick"] or CFG["player_name"],
 }
 RESOLUTIONS = {"720p": (1280, 720), "1080p": (1920, 1080), "1440p": (2560, 1440)}
 
@@ -262,7 +262,40 @@ def background_analyze():
     threading.Thread(target=run, daemon=True).start()
 
 
+def hl_title(h, lang=None):
+    """Highlight name shown in the page and burned into the video intro, in the Studio language.
+    An ace is just "ACE" in every language."""
+    lang = lang or load_settings().get("lang", "uz")
+    n, tags = h.get("kills", 0), h.get("tags", [])
+    clutch = next((t for t in tags if "clutch" in t), None)
+    if n >= 5:
+        return "ACE"
+    if clutch:
+        return "Clutch " + clutch.split()[0]
+    if any(t.startswith("Pistol") for t in tags):
+        return "Пистолетный раунд" if lang == "ru" else "Pistol raund"
+    return f"{n} убийства за раунд" if lang == "ru" else f"{n} ta kill bir raundda"
+
+
+TEXTS = {  # words that end up inside videos (titles, intros)
+    "all_kills": {"uz": "barcha killar", "ru": "все убийства"},
+}
+
+
+def tr(key, lang=None):
+    lang = lang or load_settings().get("lang", "uz")
+    return TEXTS[key].get(lang) or TEXTS[key]["uz"]
+
+
 def analyze(path, force=False):
+    a = _analyze(path, force)
+    lang = load_settings().get("lang", "uz")
+    for h in a.get("highlights", []):
+        h["title"] = hl_title(h, lang)
+    return a
+
+
+def _analyze(path, force=False):
     from demoparser2 import DemoParser
 
     src_mtime = Path(path).stat().st_mtime
@@ -470,10 +503,7 @@ def find_highlights(a):
         chunks = kill_chunks([k["tick"] for k in ks])
         start, end = chunks[0][0], chunks[-1][1]
         play = sum(b - a for a, b in chunks)
-        title = ("Butun jamoani qirdi" if n >= 5 else
-                 f"Clutch 1v{c['vs']}" if is_clutch else
-                 "Pistol raund" if rnd in pistol else
-                 f"{n} ta kill bir raundda")
+        title = ""  # set per language by hl_title() when the analysis is handed out
         out.append({
             "id": f"r{rnd:02d}_{sid[-5:]}", "round": rnd, "steamid": sid, "player": names.get(sid, sid),
             "tags": tags, "title": title, "kills": n, "headshots": hs,
@@ -1460,12 +1490,49 @@ def safe_name(s):
     return re.sub(r'[^\w\-. ]+', "_", s, flags=re.UNICODE).strip() or "montage"
 
 
-def start_job(req):
-    job_id = time.strftime("%Y%m%d_%H%M%S")
-    job = {"id": job_id, "state": "running", "log": [], "progress": 0, "output": None, "error": None}
-    JOBS[job_id] = job
-    threading.Thread(target=run_job, args=(job, req), daemon=True).start()
+# Only one video is made at a time: CS2 can run once, and every job writes the same
+# csdemo_studio_N.cfg files, so parallel jobs overwrite each other's recordings.
+JOB_LOCK = threading.Lock()
+JOB_SEQ = threading.Lock()
+QUEUE_DIR = CACHE / "jobs"  # requests of unfinished jobs, so a restart of the server resumes them
+QUEUE_DIR.mkdir(exist_ok=True)
+
+
+def _queued(job, req):
+    job["log"].append(time.strftime("%H:%M:%S ") + "Navbatda: oldingi video tugashini kutmoqda.")
+    with JOB_LOCK:
+        job["log"].append(time.strftime("%H:%M:%S ") + "Navbat keldi.")
+        try:
+            run_job(job, req)
+        finally:
+            (QUEUE_DIR / f"{job['id']}.json").unlink(missing_ok=True)
+
+
+def start_job(req, job_id=None):
+    with JOB_SEQ:
+        if not job_id:
+            job_id = time.strftime("%Y%m%d_%H%M%S")
+            n = 1
+            while job_id in JOBS or (REC_DIR / job_id).exists():  # two clicks in one second
+                n += 1
+                job_id = time.strftime("%Y%m%d_%H%M%S") + f"_{n}"
+        job = {"id": job_id, "state": "running", "log": [], "progress": 0, "output": None, "error": None,
+               "title": req.get("title")}
+        JOBS[job_id] = job
+    (QUEUE_DIR / f"{job_id}.json").write_text(json.dumps({"id": job_id, "req": req}, ensure_ascii=False),
+                                              encoding="utf-8")
+    threading.Thread(target=_queued, args=(job, req), daemon=True).start()
     return job
+
+
+def resume_jobs():
+    """Start again the jobs that were queued or running when the server stopped (oldest first)."""
+    for f in sorted(QUEUE_DIR.glob("*.json")):
+        try:
+            d = json.loads(f.read_text(encoding="utf-8"))
+            start_job(d["req"], job_id=d["id"])
+        except Exception:  # noqa: BLE001
+            f.unlink(missing_ok=True)
 
 
 def run_job(job, req):
@@ -1502,8 +1569,8 @@ def run_job(job, req):
         if st.get("intro"):
             pl = next((p for p in a["players"] if p["steamid"] == segs[0]["steamid"]), {})
             intro = job_dir / "intro.mp4"
-            make_intro(parts[0], req.get("title") or name, f"{pl.get('name', '')}  Ã‚Â·  "
-                       f"{a['map'].replace('de_', '').title()}  Ã‚Â·  {a['teams']['a']['score']}:{a['teams']['b']['score']}",
+            make_intro(parts[0], req.get("title") or name, f"{pl.get('name', '')}  ·  "
+                       f"{a['map'].replace('de_', '').title()}  ·  {a['teams']['a']['score']}:{a['teams']['b']['score']}",
                        st, intro)
             parts.insert(0, intro)
         out_dir = Path(req["out_dir"]) if req.get("out_dir") else OUT_DIR

@@ -121,6 +121,9 @@ class Handler(BaseHTTPRequestHandler):
                     "sky": {k: v for k, v in core.SKY_PRESETS.items()},
                     "outputs": sorted((f.name for f in core.OUT_DIR.glob("*.mp4")), reverse=True)[:30],
                 })
+            if p == "/api/jobs":
+                return self.send_json([{"id": j["id"], "title": j.get("title")} for j in core.JOBS.values()
+                                       if j["state"] == "running"])
             if p.startswith("/api/job/"):
                 job = core.JOBS.get(p.split("/")[-1])
                 return self.send_json(job or {"error": "not found"}, 200 if job else 404)
@@ -215,6 +218,7 @@ class Handler(BaseHTTPRequestHandler):
 def main():
     srv = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
     core.background_analyze()
+    core.resume_jobs()
     url = f"http://localhost:{PORT}"
     print(f"csdemo studio: {url}  (to'xtatish uchun Ctrl+C)")
     if "--no-browser" not in sys.argv:

@@ -1,3 +1,6 @@
 demoparser2>=0.42
 pillow>=11
 zstandard>=0.23
+# optional: send finished videos to Telegram from your own account
+telethon>=1.36
+cryptg>=0.4

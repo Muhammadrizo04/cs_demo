@@ -22,7 +22,10 @@ nav a{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:1
 nav a:hover{background:var(--panel)}
 nav a.on{background:var(--accentbg);color:var(--accent)}
 nav a i{font-style:normal;width:20px;text-align:center}
-nav .foot{margin-top:auto;color:var(--muted);font-size:12px;padding:12px}
+.langsw{margin-top:auto;display:flex;gap:6px;padding:0 12px}
+.langsw button{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 0;cursor:pointer;font-weight:700;font-size:12px}
+.langsw button.on{background:var(--accentbg);border-color:var(--accent);color:var(--accent)}
+nav .foot{color:var(--muted);font-size:12px;padding:12px}
 @media (max-width:800px){.app{grid-template-columns:1fr}nav{position:static;height:auto;flex-direction:row;flex-wrap:wrap}.logo{width:100%;padding-bottom:6px}nav .foot{display:none}}
 .wrap{max-width:1280px;margin:0 auto;padding:26px 28px 60px;width:100%}
 .ptitle{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
@@ -194,6 +197,7 @@ th{color:var(--muted);font-weight:500}
   <a href="#/queue" data-nav="queue"><i>⟳</i>Navbat <span id="qBadge" class="chip" style="margin-left:auto;padding:0 7px" hidden></span></a>
   <a href="#/skins" data-nav="skins"><i>✦</i>Skinlar</a>
   <a href="#/settings" data-nav="settings"><i>⚙</i>Sozlamalar</a>
+  <div class="langsw" id="langSw"><button data-l="uz">UZ</button><button data-l="ru">RU</button></div>
   <div class="foot" id="navFoot"></div>
 </nav>
 <div class="wrap">
@@ -258,6 +262,7 @@ th{color:var(--muted);font-weight:500}
 
 <div class="overlay" id="ov" hidden><div class="modal" id="modal"></div></div>
 
+<script src="/static/i18n.js"></script>
 <script>
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const api = (u, body) => fetch(u, body === undefined ? {} : {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)})
@@ -286,8 +291,15 @@ let DEMOS = [], CLIPS = [], fSrc = "all", fMap = "all", fClip = "all", JOBS = []
 
 async function init(){
   OPT = await api("/api/options"); S = {...OPT.settings};
+  setLang(S.lang); drawLangSw();
   window.addEventListener("hashchange", route);
   route();
+}
+
+function drawLangSw(){
+  $$("#langSw button").forEach(b => { b.classList.toggle("on", b.dataset.l === LANG);
+    b.onclick = async () => { if (b.dataset.l === LANG) return; S.lang = b.dataset.l;
+      await api("/api/settings", S).catch(()=>{}); location.reload(); }; });
 }
 
 /* ------------------------------------------------------------------ router */
@@ -341,9 +353,9 @@ async function drawMatches(){
   if (!list.length){ $("#mList").innerHTML = `<div class="empty">Match yo'q. "Demo yuklash" bilan .dem yoki .dem.zst qo'shing yoki "Faceit bilan sinxronlash"ni bosing.</div>`; return; }
   let html = `<div class="mlist">`, lastDay = "";
   for (const it of list){
-    const day = new Date(it.when * 1000).toLocaleDateString("uz-UZ", {day:"2-digit", month:"2-digit", year:"numeric"});
+    const day = new Date(it.when * 1000).toLocaleDateString(LOC(), {day:"2-digit", month:"2-digit", year:"numeric"});
     if (day !== lastDay && $("#sortSel").value === "new"){ html += `<div class="mday">${day}</div>`; lastDay = day; }
-    const time = new Date(it.when * 1000).toLocaleTimeString("uz-UZ", {hour:"2-digit", minute:"2-digit"});
+    const time = new Date(it.when * 1000).toLocaleTimeString(LOC(), {hour:"2-digit", minute:"2-digit"});
     if (it.kind === "faceit"){ html += faceitRow(it.m, time); continue; }
     const d = it.d;
     if (!d.analyzed || d.error){
@@ -432,7 +444,7 @@ function openRounds(){
   }).join("");
   showModal(`<div class="mhead"><div><h3>Qaysi raundni yozamiz?</h3><div class="muted">Sizning POV: spavndan o'limgacha, tirik qolsangiz raund oxirigacha.</div></div><button class="btn" onclick="closeModal()">Yopish</button></div>
     <div class="mbody"><table><tr><th>#</th><th>Sizning killaringiz</th><th></th><th></th></tr>${rows}</table></div>`);
-  $$("[data-round]").forEach(b => b.onclick = () => openWizard({mode:"round", items:[+b.dataset.round], step:2, title:`${mapName()} raund ${b.dataset.round}`}));
+  $$("[data-round]").forEach(b => b.onclick = () => openWizard({mode:"round", items:[+b.dataset.round], step:2, title:`${mapName()} ${LANG === "ru" ? "раунд" : "raund"} ${b.dataset.round}`}));
 }
 
 /* ------------------------------------------------------------------ wizard */
@@ -629,7 +641,7 @@ async function create(){
 
 /* ------------------------------------------------------------------ clips page */
 function clipCard(c){
-  const d = new Date(c.created*1000).toLocaleDateString("uz-UZ");
+  const d = new Date(c.created*1000).toLocaleDateString(LOC());
   return `<div class="vid" data-f="${esc(c.file)}"><div class="th" style="position:relative;cursor:pointer">
       <img src="/media/thumb/${encodeURIComponent(c.file)}" style="width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#000" loading="lazy" alt="">
       ${c.duration?`<span class="chip" style="position:absolute;right:8px;bottom:4px;background:#000c">${mmss(c.duration)}</span>`:""}
@@ -656,6 +668,7 @@ async function drawClips(){
   const list = CLIPS.filter(c => match(c, fClip));
   $("#vids").innerHTML = list.length ? list.map(clipCard).join("") : `<div class="empty">Klip yo'q. Matchlar bo'limidan match ochib video yarating.</div>`;
   bindClipCards("#vids");
+  try { (await api("/api/jobs")).forEach(j => { if (!JOBS.some(x => x.id === j.id)) JOBS.push({id:j.id, title:j.title || j.id}); }); } catch(e){}
   JOBS.forEach(watchJob);
 }
 
@@ -811,7 +824,10 @@ setInterval(() => api("/api/batch").then(qBadge).catch(()=>{}), 15000);
 
 /* ------------------------------------------------------------------ settings page */
 function drawSettings(){
-  $("#setBox").innerHTML = `<div class="sec"><h3>Siz</h3>
+  $("#setBox").innerHTML = `<div class="sec"><h3>Til</h3>
+      <div class="sw"><span>O'zbekcha / Русский<small>Sahifa, sarlavhalar va video ichidagi yozuvlar shu tilda bo'ladi</small></span>
+      <select id="langSel"><option value="uz">O'zbekcha</option><option value="ru">Русский</option></select></div></div>
+    <div class="sec"><h3>Siz</h3>
       <div class="sw"><span>SteamID64<small>Matchlarda sizning killaringiz shu ID bo'yicha topiladi</small></span><input type="text" id="my_steamid" value="${esc(S.my_steamid)}" style="width:220px"></div></div>
     <div class="sec"><h3>Brend va karta</h3>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><input type="text" id="brand_name2" placeholder="Brend nomi" style="flex:1" value="${esc(S.brand_name||"")}">
@@ -821,6 +837,8 @@ function drawSettings(){
     <div class="sec"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">Musiqa kutubxonasi</h3>
       <label class="btn">Musiqa qo'shish<input type="file" id="musicFile2" accept="audio/*" hidden></label></div>
       <div class="muted" style="margin-top:10px">${OPT.music.length ? OPT.music.map(esc).join("<br>") : "Hali musiqa yo'q"}</div></div>`;
+  $("#langSel").value = LANG;
+  $("#langSel").onchange = async e => { S.lang = e.target.value; await api("/api/settings", S).catch(()=>{}); location.reload(); };
   const reCard = () => $("#setCard").src = `/api/card-preview?name=${encodeURIComponent(S.faceit_nick || "Player")}&sid=${S.my_steamid}&tag=Ace&_=${Date.now()}`;
   reCard();
   $("#my_steamid").onchange = e => { S.my_steamid = e.target.value.trim(); persist(); };
@@ -837,7 +855,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal()
 document.addEventListener("click", e => { if (!e.target.closest(".pop,.fxbtn")) $$(".pop").forEach(p => p.remove()); });
 
 $("#playerSel").onchange = e => { player = e.target.value; drawMatch(); };
-$("#actGame").onclick = () => openWizard({mode:"game", items:[], step:2, title:`${mapName()} to'liq o'yin`});
+$("#actGame").onclick = () => openWizard({mode:"game", items:[], step:2, title:`${mapName()} ${LANG === "ru" ? "полная игра" : "to'liq o'yin"}`});
 $("#actRound").onclick = openRounds;
 $("#actMontage").onclick = () => openWizard({mode:"kills", items:[], step:1, title:`${mapName()} montage`});
 init();
