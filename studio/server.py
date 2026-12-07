@@ -226,6 +226,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     srv = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
+    core.cleanup_packed()
     core.background_analyze()
     core.resume_jobs()
     url = f"http://localhost:{PORT}"

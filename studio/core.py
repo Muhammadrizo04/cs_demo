@@ -211,8 +211,28 @@ def ensure_dem(path):
                         import bz2
                         shutil.copyfileobj(bz2.open(f), o)
                 tmp.replace(out)
+            drop_packed(p, out)
             return out
     return p
+
+
+def drop_packed(packed, dem):
+    """The packed download (.dem.zst/.gz/.bz2) in the demos folder is not needed once the .dem is unpacked."""
+    try:
+        if packed.parent.resolve() == DEMO_DIR.resolve() and dem.exists() and dem.stat().st_size > 0:
+            with open(dem, "rb") as f:
+                if f.read(8).startswith(b"PBDEMS2"):  # a complete CS2 demo header
+                    packed.unlink(missing_ok=True)
+    except OSError:
+        pass
+
+
+def cleanup_packed():
+    """Delete packed demos in the demos folder that already have their unpacked .dem next to them."""
+    for p in DEMO_DIR.iterdir():
+        for x in PACKED:
+            if p.name.endswith(x):
+                drop_packed(p, p.with_name(demo_key(p)))
 
 
 def match_source(server_name, header):
