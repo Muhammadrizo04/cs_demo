@@ -10,11 +10,14 @@
     {"id": "friends", "name": "FRIENDS", "slots": [["sniper", 7], ["deagle", 1]], "pace": 2.7},
     {"id": "honeypie", "name": "Honeypie", "slots": [["sniper", 5], ["deagle", 7]], "pace": 1.05},
     {"id": "impulsive-deagle", "name": "Impulsive Deagle", "slots": [["deagle", 16]], "pace": 0.75},
-    {"id": "all-the-things-she-said", "name": "All the Things She Said",
-     "slots": [["ak", 27], ["deagle", 18], ["m4", 6], ["sniper", 1], ["pistol_tap", 1]], "pace": 0.45},
+    {"id": "all-the-things-she-said", "name": "All the Things She Said", "slots": [["ak", 27], ["deagle", 18], ["m4", 6], ["sniper", 1], ["pistol_tap", 1]], "pace": 0.45},
     {"id": "back", "name": "BACK", "slots": [["deagle", 15], ["sniper", 4]], "pace": 1.05},
-    {"id": "stay", "name": "STAY", "slots": [["deagle", 15]], "pace": 0.65},
     {"id": "stay-with-me", "name": "Stay With Me", "slots": [["deagle", 18], ["rifle_hs", 15], ["pistol_tap", 2]], "pace": 0.45},
-    {"id": "poison", "name": "POISON", "slots": [["deagle", 10], ["ak", 8], ["usp", 4], ["scout", 1]], "pace": 1.5}
+    {"id": "close-eyes", "name": "Close Eyes", "slots": [["ak", 12], ["sniper", 6]], "pace": 1.1},
+    {"id": "metamorphosis", "name": "METAMORPHOSIS", "slots": [["sniper", 10], ["rifle_hs", 6]], "pace": 1.3},
+    {"id": "murder-in-my-mind", "name": "Murder In My Mind", "slots": [["ak", 14], ["m4", 4]], "pace": 0.9},
+    {"id": "sahara", "name": "Sahara", "slots": [["sniper", 8]], "pace": 2.0},
+    {"id": "montagem-alquimia", "name": "Montagem Alquimia", "slots": [["rifle_hs", 16], ["pistol_tap", 4]], "pace": 0.7},
+    {"id": "can-you-feel-my-heart", "name": "Can You Feel My Heart", "slots": [["sniper", 6], ["ak", 6]], "pace": 1.6}
   ]
 }

@@ -133,6 +133,10 @@ class Handler(BaseHTTPRequestHandler):
             if p.startswith("/api/job/"):
                 job = core.JOBS.get(p.split("/")[-1])
                 return self.send_json(job or {"error": "not found"}, 200 if job else 404)
+            if p.startswith("/media/radar/"):
+                import stats
+                f = stats.radar_png(Path(p).stem)
+                return self.send_file(f) if f else self.send_error(404)
             if p.startswith("/media/output/"):
                 return self.send_file(core.OUT_DIR / Path(p).name)
             if p.startswith("/media/music/"):
@@ -168,6 +172,14 @@ class Handler(BaseHTTPRequestHandler):
                 req = json.loads(self.body())
                 with ANALYZE_LOCK:
                     return self.send_json(core.analyze(req["path"], force=req.get("force", False)))
+            if p in ("/api/stats", "/api/replay"):
+                import stats
+                req = json.loads(self.body())
+                with ANALYZE_LOCK:
+                    core.analyze(req["path"])
+                if p == "/api/stats":
+                    return self.send_json(stats.stats(req["path"], force=req.get("force", False)))
+                return self.send_json(stats.replay(req["path"], int(req["round"])))
             if p == "/api/settings":
                 return self.send_json(core.save_settings(json.loads(self.body())))
             if p == "/api/job":

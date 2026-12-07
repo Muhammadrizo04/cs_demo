@@ -204,6 +204,56 @@ th{color:var(--muted);font-weight:500}
 .timeline i.cur{background:var(--warn)}
 .timeline .ph{position:absolute;top:0;bottom:0;width:2px;background:#fff}
 .empty{padding:40px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:var(--radius)}
+/* match tabs, stats, 2D */
+.mtabs{display:flex;gap:4px;flex-wrap:wrap;margin:16px 0 14px;border-bottom:1px solid var(--line)}
+.mtabs button{background:none;border:0;border-bottom:2px solid transparent;padding:10px 14px;cursor:pointer;color:var(--muted);font-weight:600}
+.mtabs button.on{color:var(--accent);border-bottom-color:var(--accent)}
+.small{font-size:12px} .good{color:var(--accent)} .bad{color:var(--bad)}
+.stbl{overflow:auto;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);margin-bottom:14px}
+.stbl table,.ltbl{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.stbl th,.stbl td,.ltbl th,.ltbl td{padding:9px 10px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
+.stbl th{color:var(--muted);font-size:12px;cursor:pointer;font-weight:600} .stbl th.on{color:var(--accent)}
+.stbl .l{text-align:left} .stbl tr.me td,.ltbl tr.me td{background:var(--accentbg)}
+.stbl td.mecol{outline:1px solid var(--accent)}
+.stbl .av{width:24px;height:24px;border-radius:6px;vertical-align:middle;margin-right:8px}
+.tname{font-weight:700;color:var(--text)} b.win{color:var(--accent)} b.loss{color:var(--bad)}
+.rt{font-weight:800}
+.ltbl{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;margin-top:14px}
+.ltbl th{color:var(--muted);font-size:12px}
+.pn.me{color:var(--accent);font-weight:700}
+.rstrip{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:14px}
+.rb{width:44px;padding:5px 0;border-radius:8px;text-align:center;cursor:pointer;border:1px solid var(--line);background:var(--panel);font-size:12px;display:flex;flex-direction:column;align-items:center}
+.rb i{font-style:normal;font-size:13px} .rb.a{border-bottom:3px solid #3ddc97} .rb.b{border-bottom:3px solid #ff5470}
+.rb.on{border-color:var(--accent);background:var(--accentbg)}
+.rcard{border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);padding:16px 18px}
+.rhead{display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:space-between}.rhead h3{margin:0}
+.rteams{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+.rteam{background:var(--panel2);border-radius:12px;padding:10px 12px}
+.kfeed{display:flex;flex-direction:column;gap:4px}
+.kl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 10px;border-radius:8px;background:var(--panel2)}
+.kl.mine{box-shadow:inset 3px 0 0 var(--accent)} .kl.died{box-shadow:inset 3px 0 0 var(--bad)} .kl.lost{opacity:.6}
+.kl .wp{color:var(--muted);font-size:12px} .kl .btn.ghost{margin-left:auto;padding:0}
+.tag.bad{background:#3a1420;color:var(--bad)}
+.frow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.mini{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.mini .big{font-size:26px;font-weight:800}
+.radarbox{background:#0b0f16;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;aspect-ratio:1;max-width:760px}
+.radarbox canvas{width:100%;height:100%;display:block}
+.rp{display:grid;grid-template-columns:minmax(0,760px) 300px;gap:14px;align-items:start}
+.rpctl{display:flex;gap:10px;align-items:center;grid-column:1} .rpseek{flex:1;accent-color:var(--accent)}
+.rpmarks{position:relative;height:8px;grid-column:1;margin:-8px 76px 0 52px} .rpmarks i{position:absolute;top:0;width:3px;height:8px;border-radius:2px}
+.rpside{display:flex;flex-direction:column;gap:10px;grid-row:1 / span 3;grid-column:2}
+.rpclock{display:flex;justify-content:space-between;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.rpclock b{font-size:22px}
+.rpplayers{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.rpplayers hr{border:0;border-top:1px solid var(--line);margin:6px 0}
+.rpp{display:grid;grid-template-columns:10px 1fr auto;gap:2px 8px;align-items:center;padding:3px 0;font-size:13px}
+.rpp i{width:10px;height:10px;border-radius:50%} .rpp.dead{opacity:.35} .rpp.me span:first-of-type{color:var(--accent);font-weight:700}
+.rpp .hp{grid-column:2 / span 2;height:3px;background:#ffffff14;border-radius:2px;overflow:hidden}.rpp .hp u{display:block;height:100%;background:var(--accent)}
+.rpfeed .kl{padding:4px 8px}
+@media (max-width:1100px){.rp{grid-template-columns:1fr}.rpside{grid-row:auto;grid-column:1;order:3}.rpctl{order:1}.rpmarks{order:2}}
+
 </style>
 </head>
 <body>
@@ -272,6 +322,9 @@ th{color:var(--muted);font-weight:500}
   <button class="btn ghost" onclick="location.hash='#/matches'">← Matchlar ro'yxati</button>
   <div id="matchView">
     <div class="hero" id="hero"></div>
+    <div class="mtabs" id="mTabs"></div>
+    <div id="tabOther" hidden></div>
+    <div id="tabMain">
     <div class="actions">
       <div class="action" id="actGame"><div class="ic">▶</div><div><b>Butun o'yinni yozish</b><span>Barcha raundlar · sizning POV · bitta video</span></div></div>
       <div class="action" id="actRound"><div class="ic">◎</div><div><b>Raund yozish</b><span>Sizning POV: spavndan o'limgacha</span></div></div>
@@ -284,6 +337,7 @@ th{color:var(--muted);font-weight:500}
     <div id="hlGrid"></div>
     <h2>Shu matchdan qilingan kliplar</h2>
     <div class="vids" id="matchVids"></div>
+    </div>
   </div>
   </section>
 </div>
@@ -292,6 +346,7 @@ th{color:var(--muted);font-weight:500}
 <div class="overlay" id="ov" hidden><div class="modal" id="modal"></div></div>
 
 <script src="/static/i18n.js"></script>
+<script src="/static/match2d.js"></script>
 <script>
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const api = (u, body) => fetch(u, body === undefined ? {} : {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)})
@@ -430,6 +485,7 @@ $("#demoFile").onchange = async e => {
 /* ------------------------------------------------------------------ match page */
 async function openDemo(path){
   $("#hero").innerHTML = `<div class="muted">Demo o'qilmoqda...</div>`; $("#hlGrid").innerHTML = ""; $("#matchVids").innerHTML = "";
+  resetMatchTabs(path);
   try { A = await api("/api/analyze", {path}); }
   catch(e){ $("#hero").innerHTML = `<div class="muted">Xato: ${esc(e.message)}</div>`; return; }
   player = A.players.some(p => p.steamid === S.my_steamid) ? S.my_steamid : A.players[0].steamid;
@@ -918,6 +974,7 @@ function drawTpl(){
     </div>`;
   $$(".mnav button").forEach(b => b.onclick = () => { TM = +b.dataset.m; drawTpl(); });
   $$(".krow").forEach(r => r.onclick = () => tplPost({pick:{moment:TM, key:r.dataset.k}}));
+  $$("[data-2d]").forEach(b => b.onclick = e => { e.stopPropagation(); const k = m.candidates.find(x => x.key === b.dataset["2d"]); if (k) preview2D(k); });
   $("#tplAuto").onclick = () => tplPost({reset_picks:true});
   $("#tplSong").onchange = e => tplPost({song:e.target.value});
   $("#tplSongFile").onchange = e => upload(e.target.files[0], "music").then(n => tplPost({song:n}));
@@ -951,7 +1008,8 @@ function killRow(k, on){
   return `<div class="krow ${on?"on":""}" data-k="${esc(k.key)}">${tierChip(k.tier)}
     <span><b>${esc(k.weapon)}</b>${k.headshot?'<span class="tag">HS</span>':""}${k.one_tap?'<span class="tag">1 o\'q</span>':""}${k.noscope?'<span class="tag">noscope</span>':""}${k.wallbang?'<span class="tag">devor</span>':""}
       <span class="muted"> → ${esc(k.victim)}</span></span>
-    <span class="muted" style="font-size:12px;text-align:right">${esc(k.map)} ${esc(k.score)} · R${k.round} · ${d}${on?" · ✓ tanlangan":""}</span></div>`;
+    <span class="muted" style="font-size:12px;text-align:right">${esc(k.map)} ${esc(k.score)} · R${k.round} · ${d}${on?" · ✓ tanlangan":""}
+      <button class="btn ghost" data-2d="${esc(k.key)}">2D ▸</button></span></div>`;
 }
 
 /* ------------------------------------------------------------------ settings page */

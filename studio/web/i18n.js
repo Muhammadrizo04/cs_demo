@@ -115,6 +115,31 @@ const RU = {
   "CS2 ochiq. Avval uni yoping: DemoTools2 yopilishda faylni qayta yozadi.":"CS2 открыт. Сначала закройте его: DemoTools2 перезаписывает файл при выходе.",
   "CS2 allaqachon ochiq. Uni yoping.":"CS2 уже открыт. Закройте его.", "Hech narsa tanlanmagan":"Ничего не выбрано",
   "CS2 ochilmadi. Steam ochiqmi?":"CS2 не открылся. Steam запущен?",
+  // match tabs
+  "Umumiy":"Обзор", "Jadval":"Таблица", "2D replay":"2D реплей", "Raundlar":"Раунды", "Killar":"Убийства", "Klatchlar":"Клатчи",
+  "Duellar":"Дуэли", "Birinchi killar":"Первые убийства", "Issiqlik xaritasi":"Тепловая карта",
+  "Otishma":"Стрельба", "Klatch va kirish":"Клатчи и входы", "Taktika":"Тактика", "Reyting":"Рейтинг",
+  "Aniqlik %":"Точность %", "O'q":"Выстрелы", "Tegdi":"Попадания", "Devor orqali":"Прострелы", "Tutun orqali":"Через смок",
+  "AWP/Scout":"AWP/Scout", "Birinchi kill":"Первое убийство", "Birinchi o'lim":"Первая смерть", "Klatch":"Клатч",
+  "Trade kill":"Размен", "Trade qilindi":"Разменян", "Tirik qoldi":"Выжил", "Assist":"Помощь", "Flash assist":"Помощь флешкой",
+  "Ko'r qildi":"Ослепил", "Granata zarari":"Урон гранатами", "Bomba qo'ydi":"Поставил бомбу", "Zararsizladi":"Разминировал",
+  "Jami zarar":"Весь урон",
+  "Reyting: HLTV 2.0 ga yaqin hisob (asl formula ochiq emas). KAST: kill, assist, tirik qolgan yoki trade qilingan raundlar ulushi.":
+    "Рейтинг: приближение к HLTV 2.0 (точная формула не опубликована). KAST: доля раундов с убийством, помощью, выживанием или разменом.",
+  "Statistika hisoblanmoqda...":"Считаем статистику...", "2D replay tayyorlanmoqda...":"Готовим 2D реплей...",
+  "Bu xarita uchun radar rasmi topilmadi (CS2 fayllarida yo'q).":"Для этой карты нет радара (его нет в файлах CS2).",
+  "T'lar qirildi":"Все T убиты", "CT'lar qirildi":"Все CT убиты", "Bomba portladi":"Бомба взорвалась",
+  "Bomba zararsizlantirildi":"Бомба разминирована", "Vaqt tugadi":"Время вышло", "T taslim bo'ldi":"T сдались", "CT taslim bo'ldi":"CT сдались",
+  "Pistolet":"Пистолетный", "Eko":"Эко", "To'liq xarid":"Полная закупка", "Force":"Форс", "· yutdi":"· победа",
+  "2D'da ko'rish ▸":"Смотреть в 2D ▸", "Kill yo'q":"Нет убийств", "devor":"прострел", "tutun":"смок", "ko'r":"слепой",
+  "o'ziniki":"своего", "dunyo":"мир", "Barcha o'yinchilar":"Все игроки", "Barcha raundlar":"Все раунды",
+  "yutilgan / jami":"выиграно / всего", "Raund":"Раунд", "Holat":"Ситуация", "Tomon":"Сторона", "Kill":"Убийства",
+  "Natija":"Итог", "Yutdi":"Выиграл", "Yutqazdi":"Проиграл", "Bu matchda klatch bo'lmagan":"В этом матче не было клатчей",
+  "Har katak: qatordagi o'yinchi ustundagini necha marta o'ldirdi : ustundagi qatordagini necha marta o'ldirdi.":
+    "Каждая клетка: сколько раз игрок строки убил игрока столбца : сколько раз игрок столбца убил игрока строки.",
+  "Muvaffaqiyat":"Успех", "T tomonda":"За T", "CT tomonda":"За CT", "Har raunddagi birinchi kill":"Первое убийство в каждом раунде",
+  "Kill qilgan joyi":"Где убивал", "O'lgan joyi":"Где умирал", "Qurbonlar turgan joy":"Где стояли жертвы",
+  "Ikkala tomon":"Обе стороны", "Issiqlik":"Тепло", "Nuqtalar":"Точки", "Pichoq":"Нож",
 };
 const RU_RX = [
   [/^Tahlil qilinmoqda: (.*)$/, "Анализ: $1"],
@@ -182,6 +207,13 @@ const RU_RX = [
   [/^== (.*): (\d+) kill, (\d+) lahza(.*)$/, "== $1: $2 kill, моментов: $3$4"],
   [/^XATO(.*)$/s, "ОШИБКА$1"],
   [/^(.*): CS2 bu demoni o'ynay olmadi, o'tkazib yuborildi$/, "$1: CS2 не смог воспроизвести демо, пропущено"],
+  [/^Raund (\d+)$/, "Раунд $1"],
+  [/^Raund (\d+) · (\d+:\d+)$/, "Раунд $1 · $2"],
+  [/^(\d+) kill$/, "Убийств: $1"],
+  [/^(\d+) nuqta$/, "Точек: $1"],
+  [/^· bomba ([AB]) nuqtada$/, "· бомба на точке $1"],
+  [/^birinchi kill · shundan (\d+) raund yutildi \((\d+)%\)$/, "первых убийств · выиграно раундов: $1 ($2%)"],
+  [/^(CT|T) · (.+?) · jihoz \$([\d,.\s]+) · pul \$([\d,.\s]+)$/, (m, sd, b, e, c) => `${sd} · ${t(b)} · снаряжение $${e} · деньги $${c}`],
 ];
 
 let LANG = "uz";

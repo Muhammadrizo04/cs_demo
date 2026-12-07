@@ -28,7 +28,12 @@ osmon/smoke rangi, x-ray, skinlar va h.k. Hammasi o'z kompyuteringizda, brauzerd
 - **Kliplar** sahifasi: tayyor videolar, rasmchalar, teglar bo'yicha filtr.
 - **Navbat (batch)**: bir yo'la ko'p demodan video qilish (`studio\batch.py --watch`), progress sahifada.
 - **Faceit**: match tarixini sinxronlash (Faceit API kaliti bilan).
-- **Super montaj**: 14 ta shablon (qo'shiq + momentlar). Har bir momentning qoidasi bor (masalan "AWP yoki
+- **Match statistikasi** (match sahifasidagi tablar): jadval (K/D/A, K/D, KPR, ADR, HS%, KAST va HLTV 2.0 ga
+  yaqin reyting; otishma, klatch/kirish, taktika ustunlari), **2D replay** (raund bo'yicha, o'yinchilar, granatalar,
+  bomba, killar), raundlar (sabab, xarid turi, pul), killar, klatchlar, duellar, birinchi killar, issiqlik xaritasi.
+  Hammasi demodan hisoblanadi; radar rasmlari CS2'ning o'z fayllaridan (`pak01_dir.vpk`) olinadi, hech narsa yuklab
+  olinmaydi. Super montaj killarida ham "2D" tugmasi bor.
+- **Super montaj**: 18 ta shablon (qo'shiq + momentlar). Har bir momentning qoidasi bor (masalan "AWP yoki
   SSG headshot"), barcha matchlaringizdan mos kill topilib, "eng yaxshi / yaxshi / maqbul" deb baholanadi va
   kill aynan qo'shiqning urg'usiga tushadigan qilib qirqiladi. Qo'shiqni `music\` ga shablon nomi bilan qo'ying
   (masalan `Billie Jean.mp3`); ritm qo'shiqdan avtomatik topiladi, qo'lda ham tuzatsa bo'ladi.

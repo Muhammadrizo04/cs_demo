@@ -117,8 +117,15 @@ def song_for(t):
     if cfg.get("song") and (core.MUSIC_DIR / cfg["song"]).exists():
         return core.MUSIC_DIR / cfg["song"]
     want = norm(t["name"])
-    for f in sorted(core.MUSIC_DIR.iterdir()):
-        if f.suffix.lower() in (".mp3", ".wav", ".ogg", ".m4a", ".flac") and want and want in norm(f.stem):
+    if not want:
+        return None
+    files = [f for f in sorted(core.MUSIC_DIR.iterdir()) if f.suffix.lower() in (".mp3", ".wav", ".ogg", ".m4a", ".flac")]
+    for f in files:  # exact name first ("STAY" must not take "Stay With Me")
+        if norm(f.stem) == want:
+            return f
+    others = {norm(x["name"]) for x in templates()} - {want}
+    for f in files:  # "Billie Jean (slowed).mp3" still fits, but not another template's own song
+        if want in norm(f.stem) and norm(f.stem) not in others:
             return f
     return None
 
