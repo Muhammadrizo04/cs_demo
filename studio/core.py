@@ -948,12 +948,20 @@ def record(demo, segs, st, job_dir, log, cache=True):
                "-cmdLine", f"-steam -insecure -novid -console -condebug -sw -w {w} -h {h} +exec {name}"]
         kind = "[pov] dushman nigohi" if any(s["steamid"] != load_settings()["my_steamid"] for s in p) else "[killar] killar"
         log(f"CS2 ochilmoqda ({n}/{len(passes)}): {kind}, {len(p)} ta bo'lak yoziladi. O'yin oynasiga tegmang.")
-        subprocess.Popen(cmd, cwd=str(HLAE_DIR))
-        t0 = time.time()
-        while not cs2_running():
-            if time.time() - t0 > 150:
-                raise RuntimeError("CS2 ochilmadi. Steam ochiqmi?")
-            time.sleep(2)
+        for attempt in range(3):  # the first start after Steam/PC start can hang: try again before giving up
+            subprocess.Popen(cmd, cwd=str(HLAE_DIR))
+            t0 = time.time()
+            while not cs2_running() and time.time() - t0 < 180:
+                time.sleep(2)
+            if cs2_running():
+                break
+            for exe in ("HLAE.exe", "cs2.exe"):
+                subprocess.run(["taskkill", "/F", "/IM", exe], capture_output=True)
+            if attempt < 2:
+                log(f"CS2 ochilmadi, qayta urinib ko'rilmoqda ({attempt + 2}/3)...")
+                time.sleep(5)
+        else:
+            raise RuntimeError("CS2 3 marta urinishda ham ochilmadi. Steam ochiqmi?")
         ids = [s["id"] for s in p]
         last, seen = time.time(), -1
         while cs2_running():
@@ -1337,7 +1345,8 @@ def list_clips():
                 tags = ["Montaj"]
         clips.append({"file": f.name, "title": meta.get("title") or f.stem, "tags": tags,
                       "map": meta.get("map", ""), "score": meta.get("score", ""), "rounds": meta.get("rounds", []),
-                      "player": meta.get("player", ""), "created": meta.get("created") or f.stat().st_mtime,
+                      "player": meta.get("player", ""), "demo": Path(meta["demo"]).stem if meta.get("demo") else "",
+                      "created": meta.get("created") or f.stat().st_mtime,
                       "duration": meta.get("duration"), "size_mb": round(f.stat().st_size / 1e6, 1)})
     clips.sort(key=lambda c: c["created"], reverse=True)
     return clips

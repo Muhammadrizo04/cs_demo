@@ -504,7 +504,9 @@ async function openDemo(path){
   $("#playerSel").innerHTML = A.players.map(p => `<option value="${p.steamid}" ${p.steamid===player?"selected":""}>${esc(p.name)}${p.steamid===S.my_steamid?" (siz)":""} · ${p.kills} kill</option>`).join("");
   drawMatch();
   CLIPS = await api("/api/clips");
-  const mine = CLIPS.filter(c => c.map === A.map && c.score === `${A.summary.score_me}:${A.summary.score_op}`);
+  // only clips made from this very demo; old clips that did not record their demo: same map and score
+  const stem = String(A.demo).split(/[\\/]/).pop().replace(/\.dem$/i, "");
+  const mine = CLIPS.filter(c => c.demo ? c.demo === stem : c.map === A.map && c.score === `${A.summary.score_me}:${A.summary.score_op}`);
   $("#matchVids").innerHTML = mine.length ? mine.map(clipCard).join("") : `<div class="empty">Bu matchdan hali klip yo'q</div>`;
   bindClipCards("#matchVids");
 }
