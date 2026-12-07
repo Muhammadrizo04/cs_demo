@@ -139,6 +139,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_file(f) if f else self.send_error(404)
             if p.startswith("/media/output/"):
                 return self.send_file(core.OUT_DIR / Path(p).name)
+            if p.startswith("/media/tplvideo/"):  # a template's sample video
+                f = core.ROOT / "templates" / "csdemo" / Path(unquote(p)).name
+                return self.send_file(f) if f.exists() else self.send_error(404)
             if p.startswith("/media/music/"):
                 return self.send_file(core.MUSIC_DIR / Path(p).name)
             if p.startswith("/media/branding/"):

@@ -254,6 +254,18 @@ th{color:var(--muted);font-weight:500}
 .rpfeed .kl{padding:4px 8px}
 @media (max-width:1100px){.rp{grid-template-columns:1fr}.rpside{grid-row:auto;grid-column:1;order:3}.rpctl{order:1}.rpmarks{order:2}}
 
+.tplvid{width:100%;max-height:440px;background:#000;border:2px solid var(--acc,#e8743b);border-radius:12px;margin-top:12px;display:block}
+.mcard{border:1px solid var(--line);border-radius:12px;margin-bottom:10px;background:var(--panel2);overflow:hidden}
+.mcard.has{border-color:var(--acc,#e8743b)}
+.mhead{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;cursor:pointer;gap:10px}
+.mchips{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.mchips .pm{font-size:20px;width:22px;text-align:center;color:var(--muted)}
+.kcard{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;margin:0 10px 8px;padding:10px 12px;border-radius:10px;background:var(--panel);border-left:3px solid var(--line);cursor:pointer}
+.kcard.t3{border-left-color:#3fb950}.kcard.t2{border-left-color:#d29922}.kcard.t1{border-left-color:#8b949e}
+.kcard.on{outline:1px solid #3fb950}
+.kcard.used{opacity:.5;cursor:not-allowed}
+.kused{font-size:12px;color:var(--acc,#e8743b);margin-top:4px}
+.k2d{background:var(--panel2);border:1px solid var(--line);color:var(--acc,#e8743b);border-radius:8px;padding:10px 12px;cursor:pointer;font-weight:600}
 </style>
 </head>
 <body>
@@ -936,72 +948,91 @@ async function openTpl(id){
   T = await api("/api/template/" + id); TM = 0; drawTpl();
 }
 async function tplPost(body){ T = await api("/api/template/" + T.id, body); drawTpl(); }
+let TOPEN = {};
 function drawTpl(){
   const ms = T.moments, m = ms[TM];
   const miss = ms.filter(x => !x.pick).length;
-  const len = T.song_len || 1;
-  const span = T.beats ? [Math.max(0, T.beats[0] - 2), T.beats[T.beats.length-1] + 3] : [0, len];
-  const pos = t => 100 * (t - span[0]) / (span[1] - span[0]);
-  $("#tplBox").innerHTML = `
-    <div class="ptitle"><div><h1>${esc(T.name)}</h1><div class="muted">${ms.length} ta moment · ${miss ? `<span style="color:var(--warn)">${miss} ta moment yetishmaydi</span>` : "hammasi to'ldi"}</div></div>
-      <button class="btn primary" id="tplGo" ${miss || !T.song ? "disabled" : ""}>Video yaratish</button></div>
+  const usedBy = {}; ms.forEach((x,i) => { if (x.pick) usedBy[x.pick.key] = i; });
+  const shotAt = i => T.shots ? T.shots[i] : (T.beats ? T.beats[i] : null);
+  // this moment's kills, grouped by match, newest match first
+  const byDemo = {};
+  m.candidates.forEach(k => (byDemo[k.demo] = byDemo[k.demo] || []).push(k));
+  const matches = Object.values(byDemo).sort((a,b) => b[0].when - a[0].when);
+  if (m.pick && TOPEN[m.pick.demo] === undefined) TOPEN[m.pick.demo] = true;
+  const count = (ks, n) => ks.filter(k => k.tier === n).length;
+  const songBox = T.fixed ? "" : `
     <div class="sec"><h3>Qo'shiq</h3>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
         <select id="tplSong"><option value="">— tanlang —</option>${OPT.music.map(n => `<option ${n===T.song?"selected":""}>${esc(n)}</option>`).join("")}</select>
         <label class="btn">Qo'shiq qo'shish<input type="file" id="tplSongFile" accept="audio/*" hidden></label>
         ${T.song ? `<button class="btn" id="tplPlay">▶ Tinglash</button>` : `<span class="muted">Qo'shiqsiz video qilib bo'lmaydi</span>`}
       </div>
-      ${T.song ? `<div class="timeline" id="tl">${T.beats.map((b,i) => `<i style="left:${pos(b)}%" class="${i===TM?"cur":""}" title="${i+1}: ${b.toFixed(2)} s"></i>`).join("")}<div class="ph" id="ph" style="left:0"></div></div>
-      <audio id="tplAudio" src="/media/music/${encodeURIComponent(T.song)}"></audio>
+      ${T.song ? `<audio id="tplAudio" src="/media/music/${encodeURIComponent(T.song)}"></audio>
       <div class="cols" style="grid-template-columns:1fr 1fr">
-        ${range("tplStart","Boshlanishi",0,Math.max(1,Math.floor(len-5)),0.5,v=>mmss(v))}
+        ${range("tplStart","Boshlanishi",0,Math.max(1,Math.floor((T.song_len||1)-5)),0.5,v=>mmss(v))}
         ${range("tplPace","Killar orasidagi o'rtacha vaqt",0.3,4,0.05,v=>(+v).toFixed(2)+" s")}
-      </div>
-      <details style="margin-top:8px"><summary class="muted" style="cursor:pointer">Vaqtlarni qo'lda tuzatish (soniyalarda, vergul bilan)</summary>
-        <textarea id="tplBeats" style="width:100%;height:70px;margin-top:8px;background:var(--panel2);color:inherit;border:1px solid var(--line);border-radius:10px;padding:8px">${T.beats.map(b => b.toFixed(2)).join(", ")}</textarea>
-        <button class="btn" id="tplBeatsSave">Saqlash</button> <button class="btn" id="tplBeatsAuto">Avtomatik qaytarish</button></details>` : ""}
-    </div>
-    <div class="sec"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">Momentlar</h3>
-      <button class="btn" id="tplAuto">Avtomatik tanlash</button></div>
-      <div class="mnav">${ms.map((x,i) => `<button data-m="${i}" class="t${x.pick ? x.pick.tier : 0} ${i===TM?"on":""}">${i+1}</button>`).join("")}</div>
-      <h3>Moment ${TM+1} / ${ms.length}${T.beats ? ` <span class="muted" style="font-weight:400">· ${T.beats[TM].toFixed(2)} s</span>` : ""}</h3>
-      <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px">
+      </div>` : ""}
+    </div>`;
+  $("#tplBox").innerHTML = `
+    <div class="ptitle"><div><h1>${esc(T.name)}</h1><div class="muted">${ms.length} ta moment · ${miss ? `<span style="color:var(--warn)">${miss} ta moment yetishmaydi</span>` : "hammasi to'ldi"}${T.fixed ? " · shablonning o'z musiqasi" : ""}</div></div>
+      <div style="display:flex;gap:8px"><button class="btn" id="tplAuto">Avtomatik tanlash</button>
+      <button class="btn primary" id="tplGo" ${miss || !T.song ? "disabled" : ""}>Video yaratish</button></div></div>
+    ${songBox}
+    <div class="sec">
+      <h3 style="margin-top:0">Moment ${TM+1} / ${ms.length}${shotAt(TM) != null ? ` <span class="muted" style="font-weight:400">· ${shotAt(TM).toFixed(2)} s</span>` : ""}${T.teasers && TM < T.teasers ? ` <span class="tag">boshida tizer ham</span>` : ""}</h3>
+      <div class="mnav">${ms.map((x,i) => `<button data-m="${i}" class="t${x.pick ? x.pick.tier : 0} ${i===TM?"on":""}">${x.pick ? "✓ " : ""}${i+1}</button>`).join("")}</div>
+      ${T.video ? `<video id="tplVid" class="tplvid" src="${T.video}" controls playsinline muted preload="metadata"></video>` : ""}
+      <div style="display:flex;flex-direction:column;gap:6px;margin:12px 0">
         <div>${tierChip(3)} <span class="muted">${esc(m.rules.best)}</span></div>
         <div>${tierChip(2)} <span class="muted">${esc(m.rules.good)}</span></div>
         <div>${tierChip(1)} <span class="muted">${esc(m.rules.ok)}</span></div></div>
-      <div class="lbl">Shu momentga mos killar (${m.candidates.length})</div>
-      ${m.candidates.length ? m.candidates.map(k => killRow(k, m.pick && m.pick.key === k.key)).join("") : `<div class="empty">Mos kill yo'q. Ko'proq demo yuklang.</div>`}
+    </div>
+    <div class="sec"><h3 style="margin-top:0">Matchlaringiz <span class="muted" style="font-weight:400">· ${m.candidates.length} ta mos kill</span></h3>
+      ${matches.length ? matches.map(ks => { const k0 = ks[0], open = !!TOPEN[k0.demo];
+        return `<div class="mcard ${ks.some(k => m.pick && m.pick.key === k.key) ? "has" : ""}">
+          <div class="mhead" data-demo="${esc(k0.demo)}"><div><b>${esc(k0.map)}</b> <span class="muted">${esc(k0.score)}</span><div class="muted" style="font-size:12px">${new Date(k0.when*1000).toLocaleDateString(LOC())}</div></div>
+            <div class="mchips">${[3,2,1].filter(n => count(ks,n)).map(n => `<span class="tier t${n}">${count(ks,n)} ${TIER_UZ[n]}</span>`).join(" ")}<span class="pm">${open ? "−" : "+"}</span></div></div>
+          ${open ? ks.sort((a,b) => a.round - b.round || a.tick - b.tick).map(k => { const u = usedBy[k.key], mine = u === TM, other = u !== undefined && !mine;
+            return `<div class="kcard t${k.tier} ${mine?"on":""} ${other?"used":""}" data-k="${esc(k.key)}">
+              <div class="kmain"><span class="muted">Raund ${k.round}</span> <b>${esc(k.weapon)}</b>${k.headshot?'<span class="tag">HS</span>':""}${k.one_tap?'<span class="tag">1 o\'q</span>':""}${k.noscope?'<span class="tag">noscope</span>':""}${k.wallbang?'<span class="tag">devor</span>':""} <span>→ ${esc(k.victim)}</span>
+                ${u !== undefined ? `<div class="kused">${mine ? "✓ Shu momentga tanlangan" : `${u+1}-moment uchun tanlangan`}</div>` : ""}</div>
+              <button class="k2d" data-2d="${esc(k.key)}">▸ 2D</button></div>`; }).join("") : ""}
+        </div>`; }).join("") : `<div class="empty">Mos kill yo'q. Ko'proq demo yuklang.</div>`}
     </div>`;
   $$(".mnav button").forEach(b => b.onclick = () => { TM = +b.dataset.m; drawTpl(); });
-  $$(".krow").forEach(r => r.onclick = () => tplPost({pick:{moment:TM, key:r.dataset.k}}));
+  $$(".mhead").forEach(h => h.onclick = () => { TOPEN[h.dataset.demo] = !TOPEN[h.dataset.demo]; drawTpl(); });
+  $$(".kcard").forEach(r => r.onclick = () => {
+    if (r.classList.contains("used")) return;  // one kill goes to one moment only
+    tplPost({pick:{moment:TM, key:r.dataset.k}});
+  });
   $$("[data-2d]").forEach(b => b.onclick = e => { e.stopPropagation(); const k = m.candidates.find(x => x.key === b.dataset["2d"]); if (k) preview2D(k); });
   $("#tplAuto").onclick = () => tplPost({reset_picks:true});
-  $("#tplSong").onchange = e => tplPost({song:e.target.value});
-  $("#tplSongFile").onchange = e => upload(e.target.files[0], "music").then(n => tplPost({song:n}));
   $("#tplGo").onclick = async () => {
     $("#tplGo").disabled = true;
     try { const job = await api("/api/job", {mode:"template", template:T.id, title:T.name, settings:S});
       JOBS.unshift({id:job.id, title:T.name}); location.hash = "#/clips"; }
     catch(e){ alert(e.message); $("#tplGo").disabled = false; }
   };
-  if (!T.song) return;
-  FMT.tplStart = v => mmss(v); FMT.tplPace = v => (+v).toFixed(2) + " s";
+  const v = $("#tplVid");
+  if (v && shotAt(TM) != null) {  // show how this moment looks in the template: from a bit before its shot
+    const t0 = Math.max(0, shotAt(TM) - 1.2), t1 = shotAt(TM) + 0.6;
+    const go = () => { v.currentTime = t0; v.play().catch(() => {}); };
+    if (v.readyState >= 1) go(); else v.addEventListener("loadedmetadata", go, {once:true});
+    const stop = () => { if (v.currentTime >= t1 && !v.dataset.free) { v.pause(); v.removeEventListener("timeupdate", stop); } };
+    v.addEventListener("timeupdate", stop);
+    v.addEventListener("seeking", () => { if (Math.abs(v.currentTime - t0) > 0.3) v.dataset.free = 1; });
+  }
+  if (T.fixed || !T.song) { if (!T.fixed && $("#tplSong")) { $("#tplSong").onchange = e => tplPost({song:e.target.value}); $("#tplSongFile").onchange = e => upload(e.target.files[0], "music").then(n => tplPost({song:n})); } return; }
+  $("#tplSong").onchange = e => tplPost({song:e.target.value});
+  $("#tplSongFile").onchange = e => upload(e.target.files[0], "music").then(n => tplPost({song:n}));
   $("#tplStart").value = T.start; $("#tplStartV").textContent = mmss(T.start);
   $("#tplPace").value = T.pace; $("#tplPaceV").textContent = (+T.pace).toFixed(2) + " s";
   $("#tplStart").oninput = e => $("#tplStartV").textContent = mmss(e.target.value);
   $("#tplPace").oninput = e => $("#tplPaceV").textContent = (+e.target.value).toFixed(2) + " s";
   $("#tplStart").onchange = e => tplPost({start:+e.target.value});
   $("#tplPace").onchange = e => tplPost({pace:+e.target.value});
-  $("#tplBeatsSave").onclick = () => tplPost({beats:$("#tplBeats").value.split(/[ ,;]+/).filter(Boolean).map(Number)}).catch(e => alert(e.message));
-  $("#tplBeatsAuto").onclick = () => tplPost({auto_beats:true});
   const au = $("#tplAudio");
-  $("#tplPlay").onclick = () => { if (au.paused){ au.currentTime = span[0]; au.play(); $("#tplPlay").textContent = "■ To'xtatish"; tick(); } else { au.pause(); $("#tplPlay").textContent = "▶ Tinglash"; } };
-  const tick = () => { if (au.paused || !$("#ph")) return;
-    $("#ph").style.left = pos(au.currentTime) + "%";
-    const i = T.beats.findIndex(b => Math.abs(b - au.currentTime) < 0.06);
-    $$("#tl i").forEach((e,j) => e.classList.toggle("cur", j === i));
-    if (au.currentTime > span[1]) { au.pause(); $("#tplPlay").textContent = "▶ Tinglash"; }
-    requestAnimationFrame(tick); };
+  $("#tplPlay").onclick = () => { if (au.paused){ au.currentTime = T.beats ? Math.max(0, T.beats[TM] - 1.5) : 0; au.play(); $("#tplPlay").textContent = "■ To'xtatish"; } else { au.pause(); $("#tplPlay").textContent = "▶ Tinglash"; } };
 }
 function killRow(k, on){
   const d = new Date(k.when * 1000).toLocaleDateString(LOC());

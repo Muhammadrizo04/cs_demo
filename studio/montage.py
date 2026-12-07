@@ -406,10 +406,14 @@ def detail(tid):
         cur = by_key.get(picks.get(i))
         moments.append({"preset": p, "rules": rule_text(p), "pick": dict(cur, tier=tier(cur, p)) if cur else None,
                         "manual": str(i) in (cfg.get("picks") or {}),
-                        "candidates": cands[:60]})
+                        "candidates": cands[:400]})
     song = song_for(t)
     beats = get_beats(t) if song else None
+    vid = core.ROOT / "templates" / "csdemo" / f"{tid}.mp4"
+    tl = t.get("timeline") or {}
     return {"id": tid, "name": t["name"], "pace": cfg.get("pace", t["pace"]), "start": cfg.get("start", 0.0),
+            "fixed": bool(t.get("song_file") and tl), "video": f"/media/tplvideo/{tid}.mp4" if vid.exists() else None,
+            "shots": tl.get("shots"), "teasers": len(tl.get("teasers") or []),
             "song": song.name if song else None, "beats": beats, "moments": moments,
             "song_len": core.probe_duration(song) if song else 0}
 
@@ -682,6 +686,9 @@ def _run(job, req, log, st):
 
     # 2) cut every clip to its exact length, kill on the beat
     parts = []
+    if tl and t.get("song_file") and st.get("template_duck_shots", True):
+        # the template's own gunshots are turned down in its music, so our game sound carries the shots
+        st = dict(st, template_game_volume=float(st.get("template_game_volume_own", 1.5)))
     for i, tz in enumerate(teases):  # teasers: play up to just before the shot, then hold that frame
         s = segs[i]
         base = s.get("offset") or 0.0
@@ -707,7 +714,10 @@ def _run(job, req, log, st):
     # 3) join and lay the song under it
     name = core.safe_name(req.get("title") or t["name"])
     final = core.OUT_DIR / f"{name}_{job['id']}.mp4"
-    join_with_song(parts, song, m0, st, final, job_dir)
+    duck = None
+    if tl and t.get("song_file") and st.get("template_duck_shots", True):
+        duck = [float(x) for x in tl["shots"]]
+    join_with_song(parts, song, m0, st, final, job_dir, duck=duck)
     meta = {"title": req.get("title") or t["name"], "mode": "template", "tags": ["Super montaj", t["name"]],
             "map": "", "score": "", "created": time.time(), "duration": round(core.probe_duration(final), 1),
             "template": t["id"], "kills": [picks[i] for i in sorted(picks)]}
@@ -763,7 +773,7 @@ def cut_clip(s, ss, frames, fps, st, out, slow=False, kill_at=0.0, hold_from=Non
                    check=True, creationflags=0x08000000)
 
 
-def join_with_song(parts, song, m0, st, final, job_dir):
+def join_with_song(parts, song, m0, st, final, job_dir, duck=None):
     ff = core.ffmpeg_bin()
     lst = job_dir / "parts.txt"
     lst.write_text("".join(f"file '{Path(p).as_posix()}'\n" for p in parts), encoding="utf-8")
@@ -772,8 +782,13 @@ def join_with_song(parts, song, m0, st, final, job_dir):
                     "-c", "copy", str(joined)], check=True, creationflags=0x08000000)
     dur = core.probe_duration(joined)
     mv = float(st.get("template_music_volume", 1.0))
-    fc = (f"[1:a]atrim=start={m0:.3f},asetpts=PTS-STARTPTS,aresample=48000,volume={mv:.2f},"
-          f"afade=t=out:st={max(0.0, dur - 1.5):.2f}:d=1.5[m];[0:a][m]amix=inputs=2:duration=first:normalize=0[a]")
+    dk = ""
+    if duck:  # music cut from a template video has that video's own gunshots: turn them down, ours play instead
+        cond = "+".join(f"between(t,{x - 0.02:.3f},{x + 0.26:.3f})" for x in duck)
+        dk = f"volume='if({cond},{float(st.get('template_duck_gain', 0.4)):.2f},1)':eval=frame,"
+    fc = (f"[1:a]atrim=start={m0:.3f},asetpts=PTS-STARTPTS,aresample=48000,{dk}volume={mv:.2f},"
+          f"afade=t=out:st={max(0.0, dur - 1.5):.2f}:d=1.5[m];[0:a][m]amix=inputs=2:duration=first:normalize=0,"
+          f"alimiter=limit=0.95:attack=2:release=60[a]")
     subprocess.run([ff, "-y", "-hide_banner", "-loglevel", "error", "-i", str(joined), "-i", str(song),
                     "-filter_complex", fc, "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
                     "-movflags", "+faststart", str(final)], check=True, creationflags=0x08000000)
