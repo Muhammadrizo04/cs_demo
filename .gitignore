@@ -48,3 +48,6 @@ venv/
 
 # Telegram bot token
 telegram.json
+
+templates/csdemo/*.mp4
+templates/*.mp4

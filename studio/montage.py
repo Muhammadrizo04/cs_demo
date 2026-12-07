@@ -103,7 +103,7 @@ def _rule_text(preset):
 def templates():
     data = json.loads(TEMPLATES_FILE.read_text(encoding="utf-8"))["templates"]
     for t in data:
-        t["moments"] = spread(t["slots"])
+        t["moments"] = list(t["moment_list"]) if t.get("moment_list") else spread(t["slots"])
     return data
 
 
@@ -131,6 +131,8 @@ def norm(s):
 
 
 def song_for(t):
+    if t.get("song_file") and (core.MUSIC_DIR / t["song_file"]).exists():  # the template's own music
+        return core.MUSIC_DIR / t["song_file"]
     cfg = user_cfg(t["id"])
     if cfg.get("song") and (core.MUSIC_DIR / cfg["song"]).exists():
         return core.MUSIC_DIR / cfg["song"]
@@ -501,6 +503,9 @@ def teaser_plan(t):
 
 
 def get_beats(t):
+    if t.get("timeline"):  # the template's own timing: kill i lands on shots[i]
+        tl = t["timeline"]
+        return [round(x + float(tl.get("song_start", 0)), 3) for x in tl["shots"]]
     cfg = user_cfg(t["id"])
     song = song_for(t)
     n = len(t["moments"])
@@ -575,6 +580,7 @@ def shot_tick(k):
     return k.get("fire") or k["tick"] - int(SHOT_EARLY * TICK)
 
 
+SLOW_PART = 0.9  # the last kill: this much right after the shot plays at half speed
 VIS_LEAD = 0.1  # measured: the recording shows a tick ~0.1 s earlier than (tick - start) / TICK says
 
 
@@ -597,7 +603,7 @@ def timeline_plan(tl, fps):
     shots = tl["shots"]
     cuts = [tl["drop"]]
     for j in range(1, len(shots)):
-        cuts.append(shots[j] - min(1.3, 0.62 * (shots[j] - shots[j - 1])))
+        cuts.append(shots[j] - min(float(tl.get("lead", 1.3)), 0.62 * (shots[j] - shots[j - 1])))
     cuts.append(tl["end"])
     clips = [{"frames": fr(cuts[j + 1]) - fr(cuts[j]), "kill": fr(shots[j]) - fr(cuts[j])} for j in range(len(shots))]
     return teases, clips
@@ -690,7 +696,12 @@ def _run(job, req, log, st):
         base = s.get("offset") or 0.0
         ss = base + (s["shot"] - s["start"]) / TICK - VIS_LEAD - c["kill"] / fps
         out = job_dir / f"clip_{i + 1:02d}.mp4"
-        cut_clip(s, ss, c["frames"], fps, st, out, slow=(i == len(clips) - 1), kill_at=c["kill"] / fps)
+        last = i == len(clips) - 1
+        slow = last and (tl.get("slow_last", False) if tl else True)
+        frames = c["frames"]
+        if slow and tl:  # the song is fixed: the slowed part replaces the clip's tail instead of adding to it
+            frames -= round(min(SLOW_PART, (c["frames"] - c["kill"]) / fps / 2) * fps)
+        cut_clip(s, ss, frames, fps, st, out, slow=slow, kill_at=c["kill"] / fps)
         parts.append(out)
         job["progress"] = 65 + int(30 * (i + 1) / len(clips))
     # 3) join and lay the song under it
@@ -722,7 +733,7 @@ def cut_clip(s, ss, frames, fps, st, out, slow=False, kill_at=0.0, hold_from=Non
              f"tpad=stop_mode=clone:stop_duration={dur - hold_from + 0.2:.3f},{scale},fps={fps},setsar=1")
         au = f"[1:a]aresample=48000,atrim=0:{hold_from:.3f},afade=t=out:st={max(0.0, hold_from - 0.08):.3f}:d=0.08,volume={gv:.2f}"
     elif slow:
-        a, b = kill_at, min(dur, kill_at + 0.9)  # the shot stays on its beat, then slows down
+        a, b = kill_at, min(dur, kill_at + SLOW_PART)  # the shot stays on its beat, then slows down
         v = (f"[0:v]split=3[x0][x1][x2];[x0]trim=0:{a:.3f},setpts=PTS-STARTPTS[v0];"
              f"[x1]trim={a:.3f}:{b:.3f},setpts=2*(PTS-STARTPTS)[v1];[x2]trim={b:.3f}:{dur:.3f},setpts=PTS-STARTPTS[v2];"
              f"[v0][v1][v2]concat=n=3:v=1:a=0,{scale},fps={fps},setsar=1")

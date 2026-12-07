@@ -1,28 +1,1085 @@
 {
-  "_about": "Super montaj templates. Each template: a song from music\\ (matched by name, or chosen on the page), and a list of moments. Every moment has a rule preset (see studio/montage.py RULES): the kill placed there is rated best / good / ok by how well it fits. 'slots' = [[preset, count], ...] spread evenly over the moments; 'pace' = average seconds between kills, used to find the kill moments on the song's beats.",
-  "templates": [
-    {"id": "billie-jean", "name": "Billie Jean", "slots": [["sniper", 11], ["deagle", 20]], "pace": 1.05},
-    {"id": "awp-flicks", "name": "AWP Flicks", "slots": [["awp_flick", 16]], "pace": 1.87,
-     "timeline": {"_from": "templates/video_2026-12-07_15-02-49.mp4 (song starts at 27.65 s)", "song_start": 27.65,
-                  "teasers": [[0.0, 2.30], [3.33, 4.35], [4.85, 6.13], [6.83, 7.92], [8.38, 9.05], [9.40, 9.87], [10.30, 11.62], [12.23, 13.78], [14.43, 14.90]],
-                  "drop": 16.30,
-                  "shots": [18.68, 20.70, 22.50, 24.50, 26.30, 28.24, 30.04, 31.94, 33.74, 35.64, 37.52, 39.34, 41.16, 42.96, 44.80, 46.70],
-                  "end": 50.3}},
-    {"id": "deagle-headshots", "name": "Deagle Headshots", "slots": [["deagle_hs", 17]], "pace": 0.7},
-    {"id": "shape-of-you", "name": "Shape of You", "slots": [["deagle", 16]], "pace": 0.8},
-    {"id": "idfc", "name": "IDFC", "slots": [["sniper", 7]], "pace": 2.3},
-    {"id": "mi-mi-mi", "name": "MI MI MI", "slots": [["deagle", 9], ["sniper", 6]], "pace": 1.05},
-    {"id": "friends", "name": "FRIENDS", "slots": [["sniper", 7], ["deagle", 1]], "pace": 2.7},
-    {"id": "honeypie", "name": "Honeypie", "slots": [["sniper", 5], ["deagle", 7]], "pace": 1.05},
-    {"id": "impulsive-deagle", "name": "Impulsive Deagle", "slots": [["deagle", 16]], "pace": 0.75},
-    {"id": "all-the-things-she-said", "name": "All the Things She Said", "slots": [["ak", 27], ["deagle", 18], ["m4", 6], ["sniper", 1], ["pistol_tap", 1]], "pace": 0.45},
-    {"id": "back", "name": "BACK", "slots": [["deagle", 15], ["sniper", 4]], "pace": 1.05},
-    {"id": "stay-with-me", "name": "Stay With Me", "slots": [["deagle", 18], ["rifle_hs", 15], ["pistol_tap", 2]], "pace": 0.45},
-    {"id": "close-eyes", "name": "Close Eyes", "slots": [["ak", 12], ["sniper", 6]], "pace": 1.1},
-    {"id": "metamorphosis", "name": "METAMORPHOSIS", "slots": [["sniper", 10], ["rifle_hs", 6]], "pace": 1.3},
-    {"id": "murder-in-my-mind", "name": "Murder In My Mind", "slots": [["ak", 14], ["m4", 4]], "pace": 0.9},
-    {"id": "sahara", "name": "Sahara", "slots": [["sniper", 8]], "pace": 2.0},
-    {"id": "montagem-alquimia", "name": "Montagem Alquimia", "slots": [["rifle_hs", 16], ["pistol_tap", 4]], "pace": 0.7},
-    {"id": "can-you-feel-my-heart", "name": "Can You Feel My Heart", "slots": [["sniper", 6], ["ak", 6]], "pace": 1.6}
-  ]
+ "_about": "Super montaj templates. Each template: a song from music\\ (matched by name, or chosen on the page), and a list of moments. Every moment has a rule preset (see studio/montage.py RULES): the kill placed there is rated best / good / ok by how well it fits. 'slots' = [[preset, count], ...] spread evenly over the moments; 'pace' = average seconds between kills, used to find the kill moments on the song's beats.",
+ "templates": [
+  {
+   "id": "billie-jean",
+   "name": "Billie Jean",
+   "slots": [
+    [
+     "sniper",
+     11
+    ],
+    [
+     "deagle",
+     20
+    ]
+   ],
+   "moment_list": [
+    "sniper",
+    "sniper",
+    "sniper",
+    "sniper",
+    "sniper",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "sniper",
+    "sniper",
+    "sniper",
+    "sniper",
+    "deagle",
+    "deagle",
+    "deagle",
+    "sniper",
+    "deagle",
+    "sniper",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle"
+   ],
+   "pace": 1.04,
+   "song_file": "templates/billie-jean.m4a",
+   "timeline": {
+    "_from": "templates/csdemo/billie-jean.mp4 (csdemo.uz preview)",
+    "song_start": 0.0,
+    "teasers": [],
+    "drop": 0.0,
+    "shots": [
+     0.95,
+     2.0167,
+     3.5833,
+     4.8,
+     6.1167,
+     8.3,
+     9.2,
+     9.975,
+     11.05,
+     11.8167,
+     12.5917,
+     13.375,
+     14.15,
+     15.2,
+     16.6,
+     17.5417,
+     18.325,
+     19.3667,
+     20.4083,
+     21.425,
+     21.7167,
+     23.45,
+     24.55,
+     25.8917,
+     26.675,
+     27.7667,
+     28.4917,
+     29.2833,
+     30.0667,
+     31.1083,
+     32.0667
+    ],
+    "end": 33.4333,
+    "lead": 1.28
+   }
+  },
+  {
+   "id": "awp-flicks",
+   "name": "AWP Flicks",
+   "slots": [
+    [
+     "awp_flick",
+     16
+    ]
+   ],
+   "moment_list": [
+    "awp_flick",
+    "awp_flick",
+    "awp_flick",
+    "awp_flick",
+    "awp_flick",
+    "awp_flick",
+    "awp_flick",
+    "awp_flick",
+    "awp_flick",
+    "awp_flick",
+    "awp_flick",
+    "awp_flick",
+    "awp_flick",
+    "awp_flick",
+    "awp_flick",
+    "awp_flick"
+   ],
+   "pace": 1.94,
+   "song_file": "templates/awp-flicks.m4a",
+   "timeline": {
+    "_from": "templates/csdemo/awp-flicks.mp4 (csdemo.uz preview)",
+    "song_start": 0.0,
+    "teasers": [
+     [
+      0.0,
+      2.3
+     ],
+     [
+      3.33,
+      4.35
+     ],
+     [
+      4.85,
+      6.13
+     ],
+     [
+      6.83,
+      7.92
+     ],
+     [
+      8.38,
+      9.05
+     ],
+     [
+      9.4,
+      9.87
+     ],
+     [
+      10.3,
+      11.62
+     ],
+     [
+      12.23,
+      13.78
+     ],
+     [
+      14.43,
+      14.9
+     ]
+    ],
+    "drop": 16.3,
+    "shots": [
+     16.9333,
+     18.8333,
+     20.7333,
+     22.5333,
+     24.5,
+     26.3333,
+     28.2333,
+     30.0333,
+     31.9333,
+     33.7333,
+     35.6667,
+     37.5333,
+     39.3,
+     41.1667,
+     42.9667,
+     46.1
+    ],
+    "end": 50.3,
+    "lead": 2.42,
+    "slow_last": true
+   }
+  },
+  {
+   "id": "deagle-headshots",
+   "name": "Deagle Headshots",
+   "slots": [
+    [
+     "deagle_hs",
+     17
+    ]
+   ],
+   "moment_list": [
+    "deagle_hs",
+    "deagle_hs",
+    "deagle_hs",
+    "deagle_hs",
+    "deagle_hs",
+    "deagle_hs",
+    "deagle_hs",
+    "deagle_hs",
+    "deagle_hs",
+    "deagle_hs",
+    "deagle_hs",
+    "deagle_hs",
+    "deagle_hs",
+    "deagle_hs",
+    "deagle_hs",
+    "deagle_hs",
+    "deagle_hs"
+   ],
+   "pace": 0.66,
+   "song_file": "templates/deagle-headshots.m4a",
+   "timeline": {
+    "_from": "templates/csdemo/deagle-headshots.mp4 (csdemo.uz preview)",
+    "song_start": 0.0,
+    "teasers": [],
+    "drop": 0.0,
+    "shots": [
+     0.7167,
+     1.6,
+     2.55,
+     3,
+     3.45,
+     3.9167,
+     4.3667,
+     4.8333,
+     5.3,
+     6,
+     6.7,
+     8.0667,
+     8.5333,
+     9,
+     9.7,
+     10.3667,
+     11.2
+    ],
+    "end": 11.8333
+   }
+  },
+  {
+   "id": "shape-of-you",
+   "name": "Shape of You",
+   "slots": [
+    [
+     "deagle",
+     16
+    ]
+   ],
+   "moment_list": [
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle"
+   ],
+   "pace": 0.59,
+   "song_file": "templates/shape-of-you.m4a",
+   "timeline": {
+    "_from": "templates/csdemo/shape-of-you.mp4 (csdemo.uz preview)",
+    "song_start": 0.0,
+    "teasers": [],
+    "drop": 0.0,
+    "shots": [
+     2.7667,
+     3.3167,
+     4.1833,
+     4.8,
+     5.3,
+     5.6833,
+     6.2667,
+     7.1667,
+     7.75,
+     8.2167,
+     8.6167,
+     9.2167,
+     10.1,
+     10.7,
+     11.2,
+     11.5833
+    ],
+    "end": 12.7333,
+    "lead": 1.12
+   }
+  },
+  {
+   "id": "idfc",
+   "name": "IDFC",
+   "slots": [
+    [
+     "sniper",
+     7
+    ]
+   ],
+   "moment_list": [
+    "sniper",
+    "sniper",
+    "sniper",
+    "sniper",
+    "sniper",
+    "sniper",
+    "sniper"
+   ],
+   "pace": 1.66,
+   "song_file": "templates/idfc.m4a",
+   "timeline": {
+    "_from": "templates/csdemo/idfc.mp4 (csdemo.uz preview)",
+    "song_start": 0.0,
+    "teasers": [],
+    "drop": 0.0,
+    "shots": [
+     3.9167,
+     5.5833,
+     7.25,
+     8.9167,
+     10.5833,
+     12.2167,
+     13.8833
+    ],
+    "end": 16.25,
+    "lead": 2.27
+   }
+  },
+  {
+   "id": "mi-mi-mi",
+   "name": "MI MI MI",
+   "slots": [
+    [
+     "deagle",
+     9
+    ],
+    [
+     "sniper",
+     6
+    ]
+   ],
+   "moment_list": [
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "sniper",
+    "sniper",
+    "sniper",
+    "sniper",
+    "sniper",
+    "sniper"
+   ],
+   "pace": 0.74,
+   "song_file": "templates/mi-mi-mi.m4a",
+   "timeline": {
+    "_from": "templates/csdemo/mi-mi-mi.mp4 (csdemo.uz preview)",
+    "song_start": 0.0,
+    "teasers": [],
+    "drop": 0.0,
+    "shots": [
+     4.6667,
+     5.1667,
+     6.6,
+     7.0667,
+     7.7667,
+     8.0167,
+     8.4833,
+     8.9667,
+     9.45,
+     10.4167,
+     10.8833,
+     12.3,
+     12.7667,
+     13.25,
+     15.0167
+    ],
+    "end": 15.7167,
+    "lead": 1.5
+   }
+  },
+  {
+   "id": "friends",
+   "name": "FRIENDS",
+   "slots": [
+    [
+     "sniper",
+     7
+    ],
+    [
+     "deagle",
+     1
+    ]
+   ],
+   "moment_list": [
+    "sniper",
+    "sniper",
+    "deagle",
+    "sniper",
+    "sniper",
+    "sniper",
+    "sniper",
+    "sniper"
+   ],
+   "pace": 2.76,
+   "song_file": "templates/friends.m4a",
+   "timeline": {
+    "_from": "templates/csdemo/friends.mp4 (csdemo.uz preview)",
+    "song_start": 0.0,
+    "teasers": [],
+    "drop": 0.0,
+    "shots": [
+     0.7667,
+     2.4333,
+     4.15,
+     6.65,
+     10,
+     13.3,
+     16.6833,
+     20.0667
+    ],
+    "end": 21.8667,
+    "lead": 1.75
+   }
+  },
+  {
+   "id": "honeypie",
+   "name": "Honeypie",
+   "slots": [
+    [
+     "sniper",
+     5
+    ],
+    [
+     "deagle",
+     7
+    ]
+   ],
+   "moment_list": [
+    "sniper",
+    "deagle",
+    "deagle",
+    "sniper",
+    "sniper",
+    "deagle",
+    "deagle",
+    "deagle",
+    "sniper",
+    "deagle",
+    "deagle",
+    "sniper"
+   ],
+   "pace": 0.71,
+   "song_file": "templates/honeypie.m4a",
+   "timeline": {
+    "_from": "templates/csdemo/honeypie.mp4 (csdemo.uz preview)",
+    "song_start": 0.0,
+    "teasers": [],
+    "drop": 0.0,
+    "shots": [
+     3.4167,
+     4.4833,
+     5.0833,
+     5.5167,
+     6.55,
+     8.1167,
+     8.65,
+     9.1833,
+     9.7,
+     10.2167,
+     10.7333,
+     11.25
+    ],
+    "end": 12.6,
+    "lead": 1.38
+   }
+  },
+  {
+   "id": "impulsive-deagle",
+   "name": "Impulsive Deagle",
+   "slots": [
+    [
+     "deagle",
+     16
+    ]
+   ],
+   "moment_list": [
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle"
+   ],
+   "pace": 0.57,
+   "song_file": "templates/impulsive-deagle.m4a",
+   "timeline": {
+    "_from": "templates/csdemo/impulsive-deagle.mp4 (csdemo.uz preview)",
+    "song_start": 0.0,
+    "teasers": [],
+    "drop": 0.0,
+    "shots": [
+     2.1917,
+     2.5917,
+     2.9417,
+     3.25,
+     3.8,
+     4.3417,
+     4.7167,
+     4.9833,
+     5.375,
+     5.9083,
+     6.4667,
+     7.2333,
+     8.0333,
+     8.825,
+     9.6083,
+     10.6917
+    ],
+    "end": 12.1333
+   }
+  },
+  {
+   "id": "all-the-things-she-said",
+   "name": "All the Things She Said",
+   "slots": [
+    [
+     "deagle",
+     18
+    ],
+    [
+     "ak",
+     27
+    ],
+    [
+     "m4",
+     6
+    ],
+    [
+     "sniper",
+     1
+    ],
+    [
+     "pistol_tap",
+     1
+    ]
+   ],
+   "moment_list": [
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "ak",
+    "ak",
+    "ak",
+    "ak",
+    "ak",
+    "ak",
+    "ak",
+    "ak",
+    "ak",
+    "ak",
+    "m4",
+    "m4",
+    "ak",
+    "ak",
+    "ak",
+    "ak",
+    "ak",
+    "ak",
+    "ak",
+    "ak",
+    "m4",
+    "ak",
+    "m4",
+    "ak",
+    "ak",
+    "ak",
+    "ak",
+    "ak",
+    "ak",
+    "m4",
+    "ak",
+    "ak",
+    "m4",
+    "sniper",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "pistol_tap",
+    "deagle"
+   ],
+   "pace": 0.28,
+   "song_file": "templates/all-the-things-she-said.m4a",
+   "timeline": {
+    "_from": "templates/csdemo/all-the-things-she-said.mp4 (csdemo.uz preview)",
+    "song_start": 0.0,
+    "teasers": [],
+    "drop": 0.0,
+    "shots": [
+     5.75,
+     6.4,
+     7.0333,
+     7.4,
+     8.4,
+     9.0667,
+     9.7167,
+     10.0667,
+     10.4,
+     12.3833,
+     13.0667,
+     13.4,
+     13.4667,
+     13.5333,
+     13.6,
+     13.6667,
+     13.7333,
+     13.8,
+     13.8667,
+     13.9333,
+     14,
+     14.0667,
+     14.1333,
+     14.2,
+     14.2667,
+     14.3333,
+     14.4,
+     14.4667,
+     14.5333,
+     14.6,
+     14.6667,
+     14.7333,
+     14.8,
+     14.8667,
+     14.9333,
+     15,
+     15.0667,
+     15.1333,
+     15.2,
+     15.2667,
+     15.3333,
+     15.4,
+     15.4667,
+     15.5333,
+     16.4,
+     17.0667,
+     17.4,
+     17.7333,
+     18.0833,
+     18.4,
+     18.7333,
+     19.0667,
+     20.1
+    ],
+    "end": 22.2333,
+    "lead": 1.5
+   }
+  },
+  {
+   "id": "back",
+   "name": "BACK",
+   "slots": [
+    [
+     "sniper",
+     4
+    ],
+    [
+     "deagle",
+     15
+    ]
+   ],
+   "moment_list": [
+    "sniper",
+    "sniper",
+    "sniper",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "sniper"
+   ],
+   "pace": 0.97,
+   "song_file": "templates/back.m4a",
+   "timeline": {
+    "_from": "templates/csdemo/back.mp4 (csdemo.uz preview)",
+    "song_start": 0.0,
+    "teasers": [],
+    "drop": 0.0,
+    "shots": [
+     0.4333,
+     2.05,
+     5.1,
+     5.8,
+     6.2667,
+     7.0667,
+     8.2,
+     8.75,
+     10.1,
+     11.3833,
+     11.85,
+     12.8,
+     13.3833,
+     13.95,
+     14.7167,
+     15.9,
+     16.45,
+     17.0333,
+     17.8167
+    ],
+    "end": 19.7833,
+    "lead": 2.27
+   }
+  },
+  {
+   "id": "stay",
+   "name": "STAY",
+   "slots": [
+    [
+     "deagle",
+     15
+    ]
+   ],
+   "moment_list": [
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle"
+   ],
+   "pace": 0.47,
+   "song_file": "templates/stay.m4a",
+   "timeline": {
+    "_from": "templates/csdemo/stay.mp4 (csdemo.uz preview)",
+    "song_start": 0.0,
+    "teasers": [],
+    "drop": 0.0,
+    "shots": [
+     2.25,
+     3.1167,
+     3.6333,
+     3.9,
+     4.7333,
+     4.9833,
+     5.5167,
+     6.3167,
+     6.8667,
+     7.1333,
+     7.6833,
+     7.9833,
+     8.2667,
+     8.5167,
+     8.8
+    ],
+    "end": 9.55,
+    "lead": 1.5
+   }
+  },
+  {
+   "id": "stay-with-me",
+   "name": "Stay With Me",
+   "slots": [
+    [
+     "deagle",
+     18
+    ],
+    [
+     "rifle_hs",
+     15
+    ],
+    [
+     "pistol_tap",
+     2
+    ]
+   ],
+   "moment_list": [
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "rifle_hs",
+    "rifle_hs",
+    "rifle_hs",
+    "rifle_hs",
+    "rifle_hs",
+    "rifle_hs",
+    "rifle_hs",
+    "rifle_hs",
+    "rifle_hs",
+    "rifle_hs",
+    "rifle_hs",
+    "rifle_hs",
+    "rifle_hs",
+    "rifle_hs",
+    "rifle_hs",
+    "deagle",
+    "deagle",
+    "deagle",
+    "pistol_tap",
+    "pistol_tap",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle"
+   ],
+   "pace": 0.36,
+   "song_file": "templates/stay-with-me.m4a",
+   "timeline": {
+    "_from": "templates/csdemo/stay-with-me.mp4 (csdemo.uz preview)",
+    "song_start": 0.0,
+    "teasers": [],
+    "drop": 0.0,
+    "shots": [
+     0.65,
+     1.1167,
+     1.5667,
+     1.7333,
+     3.1167,
+     4.0333,
+     4.9833,
+     5.1333,
+     5.6167,
+     5.7667,
+     5.9333,
+     6.1,
+     6.2667,
+     6.4333,
+     6.6,
+     6.75,
+     6.9167,
+     7.0833,
+     7.25,
+     7.4167,
+     7.5833,
+     7.75,
+     7.9167,
+     8.0667,
+     9,
+     9.6333,
+     10.1,
+     10.2667,
+     10.55,
+     11,
+     11.4833,
+     11.65,
+     12.0833,
+     12.55,
+     13.0167
+    ],
+    "end": 13.9,
+    "lead": 1.5
+   }
+  },
+  {
+   "id": "poison",
+   "name": "POISON",
+   "slots": [
+    [
+     "ak",
+     8
+    ],
+    [
+     "deagle",
+     10
+    ],
+    [
+     "scout",
+     1
+    ],
+    [
+     "usp",
+     4
+    ]
+   ],
+   "moment_list": [
+    "ak",
+    "ak",
+    "deagle",
+    "ak",
+    "ak",
+    "scout",
+    "ak",
+    "ak",
+    "ak",
+    "ak",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "deagle",
+    "usp",
+    "usp",
+    "usp",
+    "usp"
+   ],
+   "pace": 1.45,
+   "song_file": "templates/poison.m4a",
+   "timeline": {
+    "_from": "templates/csdemo/poison.mp4 (csdemo.uz preview)",
+    "song_start": 0.0,
+    "teasers": [],
+    "drop": 0.0,
+    "shots": [
+     1.6,
+     2.3167,
+     4.7583,
+     6.5583,
+     7.8083,
+     9.575,
+     10.775,
+     12.6667,
+     13.7,
+     15.6417,
+     16.725,
+     18.65,
+     19.7167,
+     20.6917,
+     21.675,
+     22.8,
+     24.6583,
+     25.7833,
+     27.25,
+     29.7417,
+     30.775,
+     32.05,
+     33.5833
+    ],
+    "end": 34.5333,
+    "lead": 1.41
+   }
+  },
+  {
+   "id": "close-eyes",
+   "name": "Close Eyes",
+   "slots": [
+    [
+     "ak",
+     12
+    ],
+    [
+     "sniper",
+     6
+    ]
+   ],
+   "pace": 1.1
+  },
+  {
+   "id": "metamorphosis",
+   "name": "METAMORPHOSIS",
+   "slots": [
+    [
+     "sniper",
+     10
+    ],
+    [
+     "rifle_hs",
+     6
+    ]
+   ],
+   "pace": 1.3
+  },
+  {
+   "id": "murder-in-my-mind",
+   "name": "Murder In My Mind",
+   "slots": [
+    [
+     "ak",
+     14
+    ],
+    [
+     "m4",
+     4
+    ]
+   ],
+   "pace": 0.9
+  },
+  {
+   "id": "sahara",
+   "name": "Sahara",
+   "slots": [
+    [
+     "sniper",
+     8
+    ]
+   ],
+   "pace": 2.0
+  },
+  {
+   "id": "montagem-alquimia",
+   "name": "Montagem Alquimia",
+   "slots": [
+    [
+     "rifle_hs",
+     16
+    ],
+    [
+     "pistol_tap",
+     4
+    ]
+   ],
+   "pace": 0.7
+  },
+  {
+   "id": "can-you-feel-my-heart",
+   "name": "Can You Feel My Heart",
+   "slots": [
+    [
+     "sniper",
+     6
+    ],
+    [
+     "ak",
+     6
+    ]
+   ],
+   "pace": 1.6
+  }
+ ]
 }
