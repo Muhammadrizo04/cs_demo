@@ -2,7 +2,12 @@
   "_about": "Super montaj templates. Each template: a song from music\\ (matched by name, or chosen on the page), and a list of moments. Every moment has a rule preset (see studio/montage.py RULES): the kill placed there is rated best / good / ok by how well it fits. 'slots' = [[preset, count], ...] spread evenly over the moments; 'pace' = average seconds between kills, used to find the kill moments on the song's beats.",
   "templates": [
     {"id": "billie-jean", "name": "Billie Jean", "slots": [["sniper", 11], ["deagle", 20]], "pace": 1.05},
-    {"id": "awp-flicks", "name": "AWP Flicks", "slots": [["sniper", 16]], "pace": 2.0, "style": "teaser", "intro": 16.3},
+    {"id": "awp-flicks", "name": "AWP Flicks", "slots": [["awp_flick", 16]], "pace": 1.87,
+     "timeline": {"_from": "templates/video_2026-12-07_15-02-49.mp4 (song starts at 27.65 s)", "song_start": 27.65,
+                  "teasers": [[0.0, 2.30], [3.33, 4.35], [4.85, 6.13], [6.83, 7.92], [8.38, 9.05], [9.40, 9.87], [10.30, 11.62], [12.23, 13.78], [14.43, 14.90]],
+                  "drop": 16.30,
+                  "shots": [18.68, 20.70, 22.50, 24.50, 26.30, 28.24, 30.04, 31.94, 33.74, 35.64, 37.52, 39.34, 41.16, 42.96, 44.80, 46.70],
+                  "end": 50.3}},
     {"id": "deagle-headshots", "name": "Deagle Headshots", "slots": [["deagle_hs", 17]], "pace": 0.7},
     {"id": "shape-of-you", "name": "Shape of You", "slots": [["deagle", 16]], "pace": 0.8},
     {"id": "idfc", "name": "IDFC", "slots": [["sniper", 7]], "pace": 2.3},

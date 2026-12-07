@@ -50,6 +50,10 @@ RULES = {
                    "ok": [C("pistol")]},
     "usp": {"best": [C("usp", hs=True)], "good": [C("hkp2000"), C("glock", hs=True)], "ok": [C("pistol")]},
 }
+# scoped sniper kills judged by the aim data (compute_aim): quick scope + flick + enemy in view
+SPECIAL = {"awp_flick": {"best": "AWP/SSG: tez scope + flick, dushman scope'da ko'rinadi",
+                         "good": "AWP/SSG: scope bilan, dushman scope'da ko'rinadi",
+                         "ok": "AWP/SSG: scope bilan"}}
 TIERS = ("best", "good", "ok")
 TIER_N = {"best": 3, "good": 2, "ok": 1}
 
@@ -69,6 +73,14 @@ def cond_ok(k, c):
 
 
 def tier(k, preset):
+    if preset == "awp_flick":
+        if k["weapon"] not in ("awp", "ssg08") or k.get("noscope"):
+            return 0
+        if k.get("aim_ok") and (k.get("qs") or 9) <= 0.9 and (k.get("flick") or 0) >= 2.0:
+            return 3
+        if k.get("aim_ok"):
+            return 2
+        return 1
     for t in TIERS:
         if any(cond_ok(k, c) for c in RULES[preset][t]):
             return TIER_N[t]
@@ -76,6 +88,12 @@ def tier(k, preset):
 
 
 def rule_text(preset):
+    if preset in SPECIAL:
+        return SPECIAL[preset]
+    return _rule_text(preset)
+
+
+def _rule_text(preset):
     def one(c):
         return NAMES.get(c["w"], c["w"]) + (" · HS" if c["hs"] else "") + (" · 1 o'q" if c["tap"] else "")
     return {t: " / ".join(one(c) for c in RULES[preset][t]) for t in TIERS}
@@ -209,6 +227,68 @@ def compute_extra(a, sid):
     return out
 
 
+def _aim_file(a, sid):
+    return core.CACHE / f"{Path(core.demo_key(a['demo'])).stem}.aim_{sid}.json"
+
+
+def _angle(r, v):
+    """Degrees between where the attacker looks and the victim's upper body."""
+    import math
+    yaw, pitch = math.radians(r["yaw"]), math.radians(r["pitch"])
+    d = (math.cos(pitch) * math.cos(yaw), math.cos(pitch) * math.sin(yaw), -math.sin(pitch))
+    t = (v["X"] - r["X"], v["Y"] - r["Y"], (v["Z"] + 52) - (r["Z"] + 62))
+    n = math.sqrt(sum(x * x for x in t)) or 1.0
+    c = sum(a * b / n for a, b in zip(d, t))
+    return math.degrees(math.acos(max(-1.0, min(1.0, c))))
+
+
+def compute_aim(a, sid):
+    """For each of the player's kills: the shot tick, when the scope came up, and a 'freeze' tick where the
+    enemy is already in view but the crosshair is not on him yet (used by teaser templates)."""
+    f = _aim_file(a, sid)
+    if f.exists():
+        return json.loads(f.read_text(encoding="utf-8"))
+    from demoparser2 import DemoParser
+    p = DemoParser(str(a["demo"]))
+    fires = p.parse_event("weapon_fire")
+    fires = sorted(int(t) for t in fires[fires["user_steamid"].astype(str) == sid]["tick"])
+    mine = [k for k in a["kills"] if k["attacker_steamid"] == sid and not k.get("teamkill")]
+    want = set()
+    for k in mine:
+        want.update(range(k["tick"] - int(2.5 * TICK), k["tick"] + 1, 2))
+    rows = {}
+    if want:
+        df = p.parse_ticks(["X", "Y", "Z", "yaw", "pitch", "is_scoped"], ticks=sorted(want))
+        for r in df.to_dict("records"):
+            rows.setdefault(int(r["tick"]), {})[str(r["steamid"])] = r
+    out = {}
+    for k in mine:
+        kt, vic = k["tick"], k["victim_steamid"]
+        fire = max((t for t in fires if kt - TICK <= t <= kt), default=kt - 6)
+        ticks = [t for t in range(kt - int(2.5 * TICK), kt + 1, 2) if t in rows and sid in rows[t] and vic in rows[t]]
+        ang = {t: _angle(rows[t][sid], rows[t][vic]) for t in ticks if t <= fire}
+        scoped = {t: bool(rows[t][sid].get("is_scoped")) for t in ticks}
+        scope_in = None
+        before = [t for t in ticks if t <= fire - 2]  # at the shot tick itself the AWP already unscopes
+        if before and scoped.get(max(before)):
+            scope_in = fire
+            for t in sorted(before, reverse=True):
+                if not scoped[t]:
+                    break
+                scope_in = t
+        lo = (scope_in + int(0.12 * TICK)) if scope_in else fire - int(0.6 * TICK)
+        cand = [t for t in ang if lo <= t <= fire - 5 and 1.2 <= ang[t] <= 9.0]
+        freeze = max(cand) if cand else max(lo, fire - int(0.25 * TICK))
+        a_f = ang.get(freeze, ang.get(min(ang, key=lambda t: abs(t - freeze))) if ang else 99.0)
+        flick = max((ang[t] for t in ang if scope_in and t >= scope_in), default=0.0)
+        out[str(k["id"])] = {"fire": fire, "scope_in": scope_in, "freeze": freeze,
+                             "qs": round((fire - scope_in) / TICK, 2) if scope_in else None,
+                             "flick": round(flick, 1), "freeze_angle": round(a_f, 1),
+                             "aim_ok": bool(scope_in) and a_f <= 9.0}
+    f.write_text(json.dumps(out), encoding="utf-8")
+    return out
+
+
 def ensure_extras_bg():
     """Parse the missing one-tap data in the background (a few seconds per demo)."""
     if EXTRA["busy"] is not None:
@@ -219,7 +299,7 @@ def ensure_extras_bg():
         todo = []
         for d, c in _analyses():
             a = json.loads(c.read_text(encoding="utf-8"))
-            if not _extra_file(a, sid).exists() and Path(a["demo"]).exists():
+            if Path(a["demo"]).exists() and not (_extra_file(a, sid).exists() and _aim_file(a, sid).exists()):
                 todo.append(a)
         EXTRA.update(total=len(todo), done=0)
         for a in todo:
@@ -228,6 +308,10 @@ def ensure_extras_bg():
                 compute_extra(a, sid)
             except Exception:  # noqa: BLE001 - a broken demo: no one-tap data for it
                 _extra_file(a, sid).write_text("{}", encoding="utf-8")
+            try:
+                compute_aim(a, sid)
+            except Exception:  # noqa: BLE001
+                _aim_file(a, sid).write_text("{}", encoding="utf-8")
             EXTRA["done"] += 1
         EXTRA["busy"] = None
 
@@ -247,6 +331,8 @@ def kill_pool():
             continue
         ef = _extra_file(a, sid)
         extra = json.loads(ef.read_text(encoding="utf-8")) if ef.exists() else {}
+        af = _aim_file(a, sid)
+        aim = json.loads(af.read_text(encoding="utf-8")) if af.exists() else {}
         when = dates.get(d.get("faceit_id")) or a.get("date") or d["mtime"]
         mp = (a.get("map") or "").replace("de_", "").title()
         score = f"{a['summary'].get('score_me')}:{a['summary'].get('score_op')}"
@@ -254,11 +340,14 @@ def kill_pool():
             if k["attacker_steamid"] != sid or k.get("teamkill"):
                 continue
             x = extra.get(str(k["id"]), {})
+            am = aim.get(str(k["id"]), {})
             pool.append({"key": f"{Path(core.demo_key(a['demo'])).stem}:{k['id']}", "demo": a["demo"],
                          "map": mp, "score": score, "when": when, "round": k["round"], "tick": k["tick"],
                          "time": k.get("time"), "weapon": k["weapon"], "headshot": k["headshot"],
                          "wallbang": k.get("wallbang"), "noscope": k.get("noscope"), "smoke": k.get("smoke"),
-                         "one_tap": x.get("one_tap"), "victim": k["victim"], "kill_id": k["id"]})
+                         "one_tap": x.get("one_tap"), "victim": k["victim"], "kill_id": k["id"],
+                         "fire": am.get("fire"), "freeze": am.get("freeze"), "qs": am.get("qs"),
+                         "flick": am.get("flick"), "aim_ok": am.get("aim_ok")})
     pool.sort(key=lambda k: -k["when"])
     return pool
 
@@ -482,6 +571,28 @@ def run(job, req, log, st):
     raise RuntimeError("Bir necha match yozilmadi, montaj to'xtatildi")
 
 
+def shot_tick(k):
+    return k.get("fire") or k["tick"] - int(SHOT_EARLY * TICK)
+
+
+def freeze_tick(k):
+    return k.get("freeze") or shot_tick(k) - int((TEASE_GAP) * TICK)
+
+
+def timeline_plan(tl, fps):
+    """From a sample's timing (seconds of the video): teaser slots and kill clips, all in frames."""
+    fr = lambda x: round(x * fps)
+    starts = [a for a, _ in tl["teasers"]] + [tl["drop"]]
+    teases = [{"frames": fr(starts[i + 1]) - fr(a), "play": fz - a} for i, (a, fz) in enumerate(tl["teasers"])]
+    shots = tl["shots"]
+    cuts = [tl["drop"]]
+    for j in range(1, len(shots)):
+        cuts.append(shots[j] - min(1.3, 0.62 * (shots[j] - shots[j - 1])))
+    cuts.append(tl["end"])
+    clips = [{"frames": fr(cuts[j + 1]) - fr(cuts[j]), "kill": fr(shots[j]) - fr(cuts[j])} for j in range(len(shots))]
+    return teases, clips
+
+
 def _run(job, req, log, st):
     """req: {"template": id, "settings": {...}}; picks and beats come from the saved template choices."""
     t = next(x for x in templates() if x["id"] == req["template"])
@@ -500,17 +611,23 @@ def _run(job, req, log, st):
         for i, k in zip(missing, spare):
             picks[i] = k["key"]
         log(f"{len(missing)} ta momentga mos kill topilmadi, boshqa headshot killar qo'yildi.")
-    beats = get_beats(t)
     fps = int(st["fps"])
     teaser = t.get("style") == "teaser"
     teases = []
-    if teaser:
+    tl = t.get("timeline")
+    if tl:
+        m0 = float(tl["song_start"])
+        teases, clips = timeline_plan(tl, fps)
+        log(f"{t['name']}: {len(teases)} ta tizer, {len(clips)} ta kill namunadagi vaqtlar bo'yicha.")
+    elif teaser:
+        beats = get_beats(t)
         m0, drop = teaser_plan(t)
         nt = min(len(beats), max(3, round((drop - m0) / 2.1)))
         teases = teaser_layout(song, m0, drop, nt, fps)
         _, clips = layout(beats, fps, first_cut=drop, lead_max=LEAD_PAYOFF)
         log(f"Tizer: {nt} ta kill {m0:.1f}-{drop:.1f} s da to'xtab ko'rsatiladi, keyin hammasi ritmda.")
     else:
+        beats = get_beats(t)
         m0, clips = layout(beats, fps)
     me = st["my_steamid"]
     log(f"{t['name']}: {len(clips)} ta moment, {len({by_key[picks[i]]['demo'] for i in picks})} ta matchdan.")
@@ -520,11 +637,13 @@ def _run(job, req, log, st):
     for i, c in enumerate(clips):
         k = by_key[picks[i]]
         pre, post = c["kill"] / fps, (c["frames"] - c["kill"]) / fps
+        st0 = shot_tick(k) - int((pre + 0.4) * TICK)
         if i < len(teases):
-            pre = max(pre, TEASE_GAP + TEASE_PLAY)
-        s = {"steamid": me, "start": k["tick"] - int((pre + SHOT_EARLY + 0.4) * TICK), "end": k["tick"] + int((post + 0.4) * TICK),
+            play = teases[i]["play"] if isinstance(teases[i], dict) else min(TEASE_PLAY, 0.6 * teases[i] / fps)
+            st0 = min(st0, freeze_tick(k) - int((play + 0.4) * TICK))
+        s = {"steamid": me, "start": st0, "end": max(shot_tick(k), k["tick"]) + int((post + 0.4) * TICK),
              "kills": [k["tick"]], "kill_ids": [k["kill_id"]], "card": None, "round": k["round"], "moment": i,
-             "ktick": k["tick"], "pre": pre}
+             "ktick": k["tick"], "pre": pre, "shot": shot_tick(k), "freeze": freeze_tick(k)}
         segs_by_demo.setdefault(k["demo"], []).append(s)
     job_dir = core.REC_DIR / job["id"]
     job_dir.mkdir(parents=True, exist_ok=True)
@@ -547,18 +666,19 @@ def _run(job, req, log, st):
 
     # 2) cut every clip to its exact length, kill on the beat
     parts = []
-    for i, frames in enumerate(teases):  # teasers: play up to just before the shot, then hold that frame
+    for i, tz in enumerate(teases):  # teasers: play up to just before the shot, then hold that frame
         s = segs[i]
         base = s.get("offset") or 0.0
-        play = min(TEASE_PLAY, 0.6 * frames / fps)
-        ss = base + (s["ktick"] - s["start"]) / TICK - SHOT_EARLY - TEASE_GAP - play
+        frames = tz["frames"] if isinstance(tz, dict) else tz
+        play = tz["play"] if isinstance(tz, dict) else min(TEASE_PLAY, 0.6 * frames / fps)
+        ss = base + (s["freeze"] - s["start"]) / TICK - play
         out = job_dir / f"tease_{i + 1:02d}.mp4"
         cut_clip(s, ss, frames, fps, st, out, hold_from=play)
         parts.append(out)
     for i, c in enumerate(clips):
         s = segs[i]
         base = s.get("offset") or 0.0
-        ss = base + (s["ktick"] - s["start"]) / TICK - SHOT_EARLY - c["kill"] / fps
+        ss = base + (s["shot"] - s["start"]) / TICK - c["kill"] / fps
         out = job_dir / f"clip_{i + 1:02d}.mp4"
         cut_clip(s, ss, c["frames"], fps, st, out, slow=(i == len(clips) - 1), kill_at=c["kill"] / fps)
         parts.append(out)
