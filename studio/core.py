@@ -883,9 +883,13 @@ def use_cache(demo, segs, st):
     _, idx = _cache_index(demo)
     key, todo = _rec_key(st), []
     for s in segs:
-        hit = next((e for e in idx if e["key"] == key and e["steamid"] == s["steamid"]
-                    and e["start"] <= s["start"] and e["end"] >= s["end"]
-                    and Path(e["video"]).exists()), None)
+        fits = [e for e in idx if e["steamid"] == s["steamid"] and e["start"] <= s["start"] and e["end"] >= s["end"]
+                and Path(e["video"]).exists()]
+        hit = next((e for e in fits if e["key"] == key), None)
+        if not hit and st.get("reuse_any_look") and fits:
+            # Super montaj: a recording made earlier with other look settings (sky, smoke, HUD) beats
+            # opening CS2 again for a one-second clip
+            hit = fits[-1]
         if hit:
             s.update(video=hit["video"], audio=hit.get("audio"),
                      offset=(s["start"] - hit["start"]) / TICK, cut=(s["end"] - s["start"]) / TICK)

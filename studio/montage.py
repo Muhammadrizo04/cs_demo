@@ -146,7 +146,12 @@ BAD_FILE = core.CACHE / "templates" / "bad_demos.json"
 
 
 def bad_demos():
-    return set(json.loads(BAD_FILE.read_text(encoding="utf-8"))) if BAD_FILE.exists() else set()
+    """Matches CS2 could not play: the ones left out here, and the ones batch.py gave up on."""
+    bad = set(json.loads(BAD_FILE.read_text(encoding="utf-8"))) if BAD_FILE.exists() else set()
+    failed = core.ROOT / "videos" / "failed.json"
+    if failed.exists():
+        bad |= set(json.loads(failed.read_text(encoding="utf-8")))
+    return bad
 
 
 def mark_bad(demo):
@@ -429,9 +434,15 @@ def _run(job, req, log, st):
     pool = kill_pool()
     by_key = {k["key"]: k for k in pool}
     picks = auto_pick(t, pool, user_cfg(t["id"]).get("picks"))
-    missing = [i + 1 for i in range(len(t["moments"])) if i not in picks]
-    if missing:
-        raise RuntimeError(f"{len(missing)} ta momentga mos kill yo'q: {', '.join(map(str, missing))}")
+    missing = [i for i in range(len(t["moments"])) if i not in picks]
+    if len(missing) > max(2, len(t["moments"]) // 10):
+        raise RuntimeError(f"{len(missing)} ta momentga mos kill yo'q: {', '.join(str(i + 1) for i in missing)}")
+    if missing:  # a few short: any unused headshot kill of yours fills the gap
+        used = set(picks.values())
+        spare = sorted((k for k in pool if k["key"] not in used), key=lambda k: (-k["headshot"], -k["when"]))
+        for i, k in zip(missing, spare):
+            picks[i] = k["key"]
+        log(f"{len(missing)} ta momentga mos kill topilmadi, boshqa headshot killar qo'yildi.")
     beats = get_beats(t)
     fps = int(st["fps"])
     m0, clips = layout(beats, fps)
@@ -459,7 +470,7 @@ def _run(job, req, log, st):
         log(f"Match {n}/{len(segs_by_demo)}: {Path(demo).name}, {len(segs)} ta kill.")
         (job_dir / f"d{n}").mkdir(exist_ok=True)
         try:
-            core.record(Path(demo), segs, st, job_dir / f"d{n}", log)
+            core.record(Path(demo), segs, dict(st, reuse_any_look=True), job_dir / f"d{n}", log)
         except RuntimeError as e:
             raise DemoFailed(demo, e) from e
         done += len(segs)
